@@ -1,1 +1,218 @@
 
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111111">
+  <title>AMT Warehouse Management System</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --gold: #DDAA00;
+      --black: #111111;
+      --panel: #242424;
+      --white: #F3F0E8;
+      --muted: #A5A5A5;
+      --red: #E56B6F;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--black);
+      color: var(--white);
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    header {
+      padding: 20px 16px;
+      border-bottom: 1px solid #383838;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      background: var(--black);
+      z-index: 5;
+    }
+    .brand { font-size: 17px; font-weight: 800; }
+    .brand span { color: var(--gold); }
+    .admin-label {
+      color: var(--gold);
+      border: 1px solid var(--gold);
+      border-radius: 20px;
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+    main { padding: 20px 16px 40px; max-width: 900px; margin: auto; }
+    h1 { font-size: 23px; margin: 8px 0; }
+    .subtitle { color: var(--muted); font-size: 13px; }
+    .section-title { font-size: 16px; margin: 26px 0 12px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid #383838;
+      border-radius: 13px;
+      padding: 16px;
+      min-height: 112px;
+    }
+    .card-icon { color: var(--gold); font-size: 24px; }
+    .card-title { font-size: 14px; font-weight: 700; margin-top: 12px; }
+    .card-desc { color: var(--muted); font-size: 11px; margin-top: 5px; }
+    .warehouse-list { display: grid; gap: 9px; }
+    .warehouse {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px;
+      background: var(--panel);
+      border-radius: 10px;
+      border: 1px solid #383838;
+    }
+    .status { color: var(--gold); font-size: 12px; }
+    .notice {
+      margin-top: 18px;
+      background: #302a19;
+      color: #E8CF82;
+      padding: 13px;
+      border-radius: 10px;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    #connection {
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    footer {
+      text-align: center;
+      padding: 25px 10px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    @media(min-width:650px) {
+      .grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">AMT <span>WAREHOUSE</span></div>
+    <div class="admin-label">ADMIN</div>
+  </header>
+
+  <main>
+    <h1>Dashboard</h1>
+    <div class="subtitle">Warehouse Management System</div>
+
+    <div class="section-title">Management</div>
+    <div class="grid">
+      <div class="card">
+        <div class="card-icon">▦</div>
+        <div class="card-title">Dashboard</div>
+        <div class="card-desc">Warehouse အခြေအနေ</div>
+      </div>
+      <div class="card">
+        <div class="card-icon">▣</div>
+        <div class="card-title">Products</div>
+        <div class="card-desc">ပစ္စည်းစာရင်း စီမံခန့်ခွဲရန်</div>
+      </div>
+      <div class="card">
+        <div class="card-icon">⇄</div>
+        <div class="card-title">Stock Operations</div>
+        <div class="card-desc">အဝင်၊ အထွက်၊ လွှဲပြောင်း</div>
+      </div>
+      <div class="card">
+        <div class="card-icon">◷</div>
+        <div class="card-title">Stock History</div>
+        <div class="card-desc">စာရင်းမှတ်တမ်း</div>
+      </div>
+      <div class="card">
+        <div class="card-icon">▤</div>
+        <div class="card-title">Categories & Units</div>
+        <div class="card-desc">အမျိုးအစားနှင့် ယူနစ်</div>
+      </div>
+      <div class="card">
+        <div class="card-icon">⚠</div>
+        <div class="card-title">Low Stock</div>
+        <div class="card-desc">လက်ကျန်နည်းသောပစ္စည်း</div>
+      </div>
+    </div>
+
+    <div class="section-title">Warehouses</div>
+    <div class="warehouse-list" id="warehouseList">
+      <div class="warehouse">AMT 1 <span class="status">Loading...</span></div>
+      <div class="warehouse">AMT 2 <span class="status">Loading...</span></div>
+      <div class="warehouse">AMT 3 <span class="status">Loading...</span></div>
+      <div class="warehouse">AMT 4 <span class="status">Loading...</span></div>
+    </div>
+
+    <div id="connection">Database ချိတ်ဆက်မှု စစ်ဆေးနေသည်...</div>
+
+    <div class="notice">
+      သတိပြုရန် — ဤ Admin Website တွင် Stock စာရင်းများကို ပြင်ဆင်နိုင်ပါသည်။
+      Login မပါဝင်သောကြောင့် Website နှင့် API ကို ရရှိသူများကလည်း လုပ်ဆောင်နိုင်သည်။
+    </div>
+  </main>
+
+  <footer>AMT WAREHOUSE MANAGEMENT SYSTEM</footer>
+
+  <script>
+    const SUPABASE_URL = "https://abzjkwzbxstlvcxkvxep.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_pUaMchvFlefj17f8AhtlVQ_wvOxhSWY";
+
+    const db = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+
+    async function loadWarehouses() {
+      const connection = document.getElementById("connection");
+      const list = document.getElementById("warehouseList");
+
+      try {
+        const { data, error } = await db
+          .from("warehouses")
+          .select("id,name")
+          .order("name");
+
+        if (error) throw error;
+
+        if (!data || data.length !== 4) {
+          throw new Error("Warehouse အရေအတွက် မမှန်ပါ");
+        }
+
+        list.innerHTML = data.map(w => `
+          <div class="warehouse">
+            <strong>${escapeHTML(w.name)}</strong>
+            <span class="status">Connected</span>
+          </div>
+        `).join("");
+
+        connection.textContent = "Database ချိတ်ဆက်မှု အောင်မြင်ပါသည်။";
+        connection.style.color = "#DDAA00";
+      } catch (error) {
+        connection.textContent =
+          "Database ချိတ်ဆက်မှု မအောင်မြင်ပါ: " + error.message;
+        connection.style.color = "#E56B6F";
+        list.innerHTML = "";
+      }
+    }
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[char]);
+    }
+
+    loadWarehouses();
+  </script>
+</body>
+</html>
