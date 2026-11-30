@@ -1,287 +1,37 @@
-
-<!DOCTYPE html>
-<html lang="my">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#111111">
-<title>AMT Warehouse Management System</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!doctype html>
+<html lang="my"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111111"><title>AMT Warehouse Management System</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--gold:#DDAA00;--black:#111;--panel:#242424;--white:#F3F0E8;--muted:#A5A5A5;--red:#E56B6F}
-*{box-sizing:border-box}
-body{margin:0;background:var(--black);color:var(--white);font-family:-apple-system,BlinkMacSystemFont,sans-serif}
-header{padding:18px 16px;border-bottom:1px solid #383838;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--black);z-index:5}
-.brand{font-size:17px;font-weight:800}.brand span{color:var(--gold)}
-.admin-label{color:var(--gold);border:1px solid var(--gold);border-radius:20px;padding:5px 10px;font-size:12px}
-main{padding:20px 16px 40px;max-width:900px;margin:auto}
-h1{font-size:23px;margin:8px 0}
-.subtitle,.muted{color:var(--muted);font-size:13px}
-.section-title{font-size:16px;margin:26px 0 12px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.card{background:var(--panel);border:1px solid #383838;border-radius:13px;padding:16px;min-height:112px;cursor:pointer}
-.card:active{border-color:var(--gold)}
-.card-icon{color:var(--gold);font-size:24px}
-.card-title{font-size:14px;font-weight:700;margin-top:12px}
-.card-desc{color:var(--muted);font-size:11px;margin-top:5px}
-.warehouse-list{display:grid;gap:9px}
-.warehouse{display:flex;justify-content:space-between;align-items:center;padding:14px;background:var(--panel);border-radius:10px;border:1px solid #383838}
-.status{color:var(--gold);font-size:12px}
-.notice{margin-top:18px;background:#302a19;color:#E8CF82;padding:13px;border-radius:10px;font-size:12px;line-height:1.6}
-#connection{margin-top:16px;color:var(--muted);font-size:12px}
-footer{text-align:center;padding:25px 10px;color:var(--muted);font-size:11px}
-button,input{font:inherit}
-button{background:var(--gold);color:#111;border:0;border-radius:9px;padding:11px 14px;font-weight:700;cursor:pointer}
-button.secondary{background:#383838;color:var(--white);border:1px solid #555}
-button.danger{background:#512d2e;color:#ffd9d9;border:1px solid #87494b}
-button:disabled{opacity:.5;cursor:not-allowed}
-.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
-.panel{background:var(--panel);border:1px solid #383838;border-radius:12px;padding:15px;margin-top:14px}
-label{display:block;color:var(--muted);font-size:12px;margin-bottom:7px}
-input{width:100%;background:#151515;color:var(--white);border:1px solid #555;border-radius:8px;padding:12px;margin-bottom:10px}
-.form-row{display:flex;gap:9px}
-.form-row input{flex:1;min-width:0}
-.form-row button{white-space:nowrap}
-.tabs{display:flex;gap:8px;margin:16px 0}
-.tabs button{flex:1}
-.tabs button.active{background:var(--gold);color:#111}
-.tabs button:not(.active){background:#333;color:var(--white)}
-.category-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid #414141}
-.category-name{font-weight:650;overflow-wrap:anywhere}
-.category-meta{font-size:11px;color:var(--muted);margin-top:4px}
-.actions{display:flex;gap:7px;flex-shrink:0}
-.actions button{padding:8px 10px;font-size:12px}
-.message{font-size:13px;line-height:1.5;margin-top:12px;min-height:18px}
-.message.error{color:var(--red)}
-.message.success{color:var(--gold)}
-.empty{color:var(--muted);padding:22px 4px;text-align:center;font-size:13px}
-[hidden]{display:none!important}
-@media(min-width:650px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-</style>
-</head>
-<body>
-<header>
-<div class="brand">AMT <span>WAREHOUSE</span></div>
-<div class="admin-label">ADMIN</div>
-</header>
-
-<main>
-<section id="dashboardView">
-<h1>Dashboard</h1>
-<div class="subtitle">Warehouse Management System</div>
-
-<div class="section-title">Management</div>
-<div class="grid">
-<div class="card"><div class="card-icon">▦</div><div class="card-title">Dashboard</div><div class="card-desc">Warehouse အခြေအနေ</div></div>
-<div class="card"><div class="card-icon">▣</div><div class="card-title">Products</div><div class="card-desc">ပစ္စည်းစာရင်း စီမံခန့်ခွဲရန်</div></div>
-<div class="card"><div class="card-icon">⇄</div><div class="card-title">Stock Operations</div><div class="card-desc">အဝင်၊ အထွက်၊ လွှဲပြောင်း</div></div>
-<div class="card"><div class="card-icon">◷</div><div class="card-title">Stock History</div><div class="card-desc">စာရင်းမှတ်တမ်း</div></div>
-<div class="card" id="openCategories"><div class="card-icon">▤</div><div class="card-title">Categories &amp; Units</div><div class="card-desc">အမျိုးအစားနှင့် ယူနစ်</div></div>
-<div class="card"><div class="card-icon">⚠</div><div class="card-title">Low Stock</div><div class="card-desc">လက်ကျန်နည်းသောပစ္စည်း</div></div>
-</div>
-
-<div class="section-title">Warehouses</div>
-<div class="warehouse-list" id="warehouseList">
-<div class="warehouse">AMT 1 <span class="status">Loading...</span></div>
-<div class="warehouse">AMT 2 <span class="status">Loading...</span></div>
-<div class="warehouse">AMT 3 <span class="status">Loading...</span></div>
-<div class="warehouse">AMT 4 <span class="status">Loading...</span></div>
-</div>
-<div id="connection">Database ချိတ်ဆက်မှု စစ်ဆေးနေသည်...</div>
-<div class="notice">သတိပြုရန် — ဤ Admin Website တွင် Stock စာရင်းများကို ပြင်ဆင်နိုင်ပါသည်။ Login မပါဝင်သောကြောင့် Website နှင့် API ကို ရရှိသူများကလည်း လုပ်ဆောင်နိုင်သည်။</div>
-</section>
-
-<section id="categoriesView" hidden>
-<button class="secondary" id="backDashboard">← Dashboard သို့ပြန်သွားရန်</button>
-<h1>Categories</h1>
-<div class="subtitle">ပစ္စည်းအမျိုးအစားများ စီမံခန့်ခွဲရန်</div>
-
-<div class="panel">
-<label for="categoryName">Category အမည်အသစ်</label>
-<div class="form-row">
-<input id="categoryName" type="text" maxlength="80" placeholder="ဥပမာ - အအေး / စားသောက်ကုန်">
-<button id="addCategory">ထည့်မည်</button>
-</div>
-<div id="categoryMessage" class="message"></div>
-</div>
-
-<div class="tabs">
-<button id="activeTab" class="active">အသုံးပြုနေသောစာရင်း</button>
-<button id="archivedTab" class="secondary">Archive စာရင်း</button>
-</div>
-
-<div class="toolbar">
-<button id="reloadCategories" class="secondary">စာရင်းပြန်ဖတ်မည် ↻</button>
-</div>
-
-<div class="panel">
-<div id="categoryList"><div class="empty">စာရင်းဖတ်နေသည်...</div></div>
-</div>
-</section>
-</main>
-
-<footer>AMT WAREHOUSE MANAGEMENT SYSTEM</footer>
-
+:root{--gold:#DDAA00;--black:#111;--panel:#242424;--white:#F3F0E8;--muted:#A5A5A5;--red:#E56B6F;--line:#414141}*{box-sizing:border-box}body{margin:0;background:var(--black);color:var(--white);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}header{position:sticky;top:0;z-index:10;background:#111;border-bottom:1px solid var(--line);padding:14px 16px;display:flex;align-items:center;justify-content:space-between}.brand{font-weight:850;letter-spacing:.3px}.brand b{color:var(--gold)}.tag{font-size:11px;color:var(--gold);border:1px solid var(--gold);padding:5px 9px;border-radius:20px}main{max-width:1050px;margin:auto;padding:18px 14px 70px}h1{font-size:23px;margin:12px 0 5px}h2{font-size:17px;margin:22px 0 12px}.muted{color:var(--muted);font-size:12px;line-height:1.6}.nav{display:flex;gap:7px;overflow:auto;padding:12px 0 4px;scrollbar-width:none}.nav button{white-space:nowrap;background:#292929;color:var(--white);border:1px solid #444;padding:9px 12px;font-size:12px}.nav button.active{background:var(--gold);color:#111;border-color:var(--gold)}button,input,select,textarea{font:inherit}button{border:0;border-radius:8px;background:var(--gold);color:#111;font-weight:750;padding:10px 13px;cursor:pointer}button.secondary{background:#383838;color:var(--white);border:1px solid #555}button.danger{background:#512d2e;color:#ffd9d9;border:1px solid #87494b}button:disabled{opacity:.5}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile,.panel,.stat{background:var(--panel);border:1px solid #383838;border-radius:12px;padding:14px}.tile{min-height:90px;cursor:pointer}.tile strong{display:block;margin:7px 0;font-size:14px}.tile span{font-size:11px;color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:15px 0}.stat small{display:block;color:var(--muted);font-size:11px}.stat b{display:block;color:var(--gold);font-size:22px;margin-top:5px}.panel{margin:13px 0}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1;min-width:0}.field{margin:10px 0}label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px}input,select,textarea{width:100%;background:#151515;color:var(--white);border:1px solid #555;border-radius:8px;padding:11px;margin:0}textarea{min-height:72px}.btnrow{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.btnrow button{font-size:12px}.listrow{padding:12px 2px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}.listrow:last-child{border:0}.name{font-weight:700;overflow-wrap:anywhere}.sub{color:var(--muted);font-size:11px;margin-top:4px}.actions{display:flex;gap:6px;flex-shrink:0}.actions button{font-size:11px;padding:7px 9px}.msg{font-size:12px;margin:10px 0;line-height:1.6}.ok{color:var(--gold)}.err{color:var(--red)}.empty{text-align:center;color:var(--muted);padding:22px 8px;font-size:13px}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:520px;font-size:12px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{color:var(--gold);font-weight:700}td.num{text-align:right;font-variant-numeric:tabular-nums}.notice{padding:12px;border-radius:9px;background:#302a19;color:#E8CF82;font-size:11px;line-height:1.6;margin:15px 0}.hidden{display:none!important}.qtyline{display:grid;grid-template-columns:1fr 110px;gap:8px;margin:8px 0}.pill{font-size:10px;border:1px solid #555;border-radius:20px;padding:4px 8px;color:var(--muted)}footer{text-align:center;color:var(--muted);font-size:10px;padding:22px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}main{padding-left:22px;padding-right:22px}}
+</style></head><body><header><div class="brand">AMT <b>WAREHOUSE</b></div><div class="tag">ADMIN</div></header><main>
+<div class="nav" id="nav"><button data-view="dashboard" class="active">Dashboard</button><button data-view="categories">Categories & Units</button><button data-view="products">Products</button><button data-view="operations">Stock Operations</button><button data-view="history">Stock History</button><button data-view="lowstock">Low Stock</button><button data-view="warehouses">Warehouses</button></div>
+<section id="dashboard" class="view"><h1>Dashboard</h1><div class="muted">AMT Warehouse Management System · စာရင်းအကျဉ်းချုပ်</div><div class="stats"><div class="stat"><small>Categories</small><b id="sCats">—</b></div><div class="stat"><small>Products</small><b id="sProducts">—</b></div><div class="stat"><small>Product Units</small><b id="sUnits">—</b></div><div class="stat"><small>Stock Records</small><b id="sRecords">—</b></div></div><h2>Management</h2><div class="grid"><div class="tile" data-go="categories">▤<strong>Categories & Units</strong><span>အမျိုးအစားနှင့် ယူနစ်များ</span></div><div class="tile" data-go="products">▣<strong>Products</strong><span>ပစ္စည်းစာရင်း</span></div><div class="tile" data-go="operations">⇄<strong>Stock Operations</strong><span>အဝင်၊ အထွက်၊ လွှဲပြောင်း</span></div><div class="tile" data-go="history">◷<strong>Stock History</strong><span>လုပ်ဆောင်မှုမှတ်တမ်း</span></div><div class="tile" data-go="lowstock">⚠<strong>Low Stock</strong><span>လက်ကျန်နည်းသောပစ္စည်း</span></div><div class="tile" data-go="warehouses">⌂<strong>Warehouses</strong><span>ဂိုဒေါင် ၄ ခု</span></div></div><h2>Warehouse Status</h2><div class="panel" id="dashWarehouses">ဖတ်နေသည်...</div><div class="notice">Login မပါဝင်သောကြောင့် Admin Website နှင့် API ကို ရရှိသူတိုင်း ပြင်ဆင်နိုင်ပါသည်။ User App ကို UI အဆင့်တွင်သာ Read-only ပြုလုပ်နိုင်ပြီး Database/API အဆင့်တွင် အပြည့်အဝ ကာကွယ်ထားခြင်း မဟုတ်ပါ။</div></section>
+<section id="categories" class="view hidden"><h1>Categories & Units</h1><div class="muted">Category နှင့် Product Unit များကို စီမံရန်</div><div class="panel"><h2>Category အသစ်</h2><div class="row"><input id="catName" placeholder="Category အမည်"><button id="addCat">ထည့်မည်</button></div><div id="catMsg" class="msg"></div></div><div class="panel"><h2>Category စာရင်း</h2><div class="btnrow"><button class="secondary" id="catActive">အသုံးပြုနေသည်</button><button class="secondary" id="catArchived">Archive</button><button class="secondary" id="reloadCats">ပြန်ဖတ်မည် ↻</button></div><div id="catList" class="empty">ဖတ်နေသည်...</div></div><div class="panel"><h2>Product Unit စာရင်း</h2><div class="muted">Unit အသစ်ထည့်ရန် Products ထဲမှ သက်ဆိုင်ရာ Product ကိုရွေးပါ။</div><div id="unitList" class="empty">ဖတ်နေသည်...</div></div></section>
+<section id="products" class="view hidden"><h1>Products</h1><div class="muted">Product တစ်ခုစီတွင် Unit အမျိုးအစားများကို သီးခြားသတ်မှတ်ပါ။ Unit အချင်းချင်း ပေါင်းတွက်ခြင်း မရှိပါ။</div><div class="panel"><h2>Product အသစ်ထည့်ရန်</h2><div class="field"><label>Product Name</label><input id="pName" placeholder="ဥပမာ - Coca-Cola"></div><div class="row"><div class="field"><label>Category</label><select id="pCategory"></select></div><div class="field"><label>Company (မဖြည့်လည်းရ)</label><input id="pCompany" placeholder="Company"></div></div><button id="addProduct">Product ထည့်မည်</button><div id="productMsg" class="msg"></div></div><div class="panel"><h2>Product စာရင်း</h2><div class="btnrow"><button class="secondary" id="prodActive">အသုံးပြုနေသည်</button><button class="secondary" id="prodArchived">Archive</button><button class="secondary" id="reloadProducts">ပြန်ဖတ်မည် ↻</button></div><input id="productSearch" placeholder="Product ရှာရန်"><div id="productList" class="empty">ဖတ်နေသည်...</div></div></section>
+<section id="operations" class="view hidden"><h1>Stock Operations</h1><div class="muted">Operation တစ်ခုတွင် Product/Unit အများအပြား ထည့်သွင်းနိုင်သည်။</div><div class="panel"><div class="field"><label>လုပ်ဆောင်မှုအမျိုးအစား</label><select id="opType"><option value="opening">Opening Stock (အစပိုင်းလက်ကျန်)</option><option value="STOCK_IN">Stock In (အဝင်)</option><option value="STOCK_OUT">Stock Out (အထွက်)</option><option value="transfer">Transfer (ဂိုဒေါင်လွှဲ)</option><option value="correction">Correction (လက်ကျန်ပြင်ဆင်)</option></select></div><div class="row"><div class="field" id="warehouseField"><label>Warehouse</label><select id="opWarehouse"></select></div><div class="field hidden" id="fromField"><label>မှ Warehouse</label><select id="fromWarehouse"></select></div><div class="field hidden" id="toField"><label>သို့ Warehouse</label><select id="toWarehouse"></select></div></div><div class="field hidden" id="reasonField"><label>Correction အကြောင်းပြချက်</label><input id="opReason" placeholder="ဘာကြောင့် ပြင်ဆင်သလဲ"></div><h2>ပစ္စည်းများ</h2><div id="opItems"></div><div class="btnrow"><button class="secondary" id="addOpItem">+ Product ထပ်ထည့်မည်</button></div><div class="notice" id="opNotice">Opening Stock ကို ပထမဆုံးလက်ကျန်ထည့်ရန်သာ အသုံးပြုပါ။</div><button id="submitOperation">စာရင်းသိမ်းမည်</button><div id="opMsg" class="msg"></div></div></section>
+<section id="history" class="view hidden"><h1>Stock History</h1><div class="panel"><div class="row"><div class="field"><label>Product</label><select id="hProduct"><option value="">အားလုံး</option></select></div><div class="field"><label>Warehouse</label><select id="hWarehouse"><option value="">အားလုံး</option></select></div></div><div class="row"><div class="field"><label>Operation</label><select id="hType"><option value="">အားလုံး</option><option value="OPENING_STOCK">Opening</option><option value="STOCK_IN">Stock In</option><option value="STOCK_OUT">Stock Out</option><option value="TRANSFER">Transfer</option><option value="CORRECTION">Correction</option></select></div><button id="loadHistory">ရှာမည်</button></div><div id="historyList" class="empty">Filter ရွေးပြီး ရှာပါ။</div></div></section>
+<section id="lowstock" class="view hidden"><h1>Low Stock</h1><div class="muted">သတ်မှတ်ထားသော Threshold ထက် လက်ကျန်နည်းနေသည့် Product/Unit များ</div><div class="panel"><button id="loadLow">ပြန်ဖတ်မည် ↻</button><div id="lowList" class="empty">ဖတ်ရန်နှိပ်ပါ။</div></div><div class="panel"><h2>Low Stock Threshold သတ်မှတ်ရန်</h2><div class="field"><label>Product</label><select id="lowProduct"></select></div><div class="field"><label>Unit</label><select id="lowUnit"></select></div><div class="field"><label>Warehouse</label><select id="lowWarehouse"></select></div><div class="field"><label>သတိပေးမည့် အနည်းဆုံးအရေအတွက်</label><input id="lowThreshold" type="number" min="0" step="0.01" value="0"></div><button id="saveThreshold">သိမ်းမည်</button><div id="lowMsg" class="msg"></div></div></section>
+<section id="warehouses" class="view hidden"><h1>Warehouses</h1><div class="muted">လက်ရှိ Database တွင် သတ်မှတ်ထားသော ဂိုဒေါင် ၄ ခု</div><div class="panel" id="warehouseDetails">ဖတ်နေသည်...</div></section>
+</main><footer>AMT WAREHOUSE MANAGEMENT SYSTEM</footer>
 <script>
-const SUPABASE_URL="https://abzjkwzbxstlvcxkvxep.supabase.co";
-const SUPABASE_KEY="sb_publishable_pUaMchvFlefj17f8AhtlVQ_wvOxhSWY";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-
-const $=id=>document.getElementById(id);
-let categoryMode="active";
-
-function escapeHTML(value){
-return String(value).replace(/[&<>"']/g,c=>({
-"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-}[c]));
-}
-
-async function loadWarehouses(){
-try{
-const {data,error}=await db.from("warehouses").select("id,name").order("name");
-if(error)throw error;
-if(!data||data.length!==4)throw new Error("Warehouse အရေအတွက် မမှန်ပါ");
-
-$("warehouseList").innerHTML=data.map(w=>
-'<div class="warehouse"><strong>'+escapeHTML(w.name)+'</strong><span class="status">Connected</span></div>'
-).join("");
-
-$("connection").textContent="Database ချိတ်ဆက်မှု အောင်မြင်ပါသည်။";
-$("connection").style.color="#DDAA00";
-}catch(e){
-$("connection").textContent="Database ချိတ်ဆက်မှု မအောင်မြင်ပါ: "+e.message;
-$("connection").style.color="#E56B6F";
-}
-}
-
-function showCategories(){
-$("dashboardView").hidden=true;
-$("categoriesView").hidden=false;
-loadCategories();
-}
-
-function showDashboard(){
-$("categoriesView").hidden=true;
-$("dashboardView").hidden=false;
-}
-
-function showMessage(message,type){
-const el=$("categoryMessage");
-el.textContent=message;
-el.className="message "+type;
-}
-
-async function loadCategories(){
-$("categoryList").innerHTML='<div class="empty">စာရင်းဖတ်နေသည်...</div>';
-
-const {data,error}=await db.from("categories")
-.select("id,name,sort_order,is_archived")
-.eq("is_archived",categoryMode==="archived")
-.order("sort_order").order("name");
-
-if(error){
-$("categoryList").innerHTML='<div class="empty">စာရင်းဖတ်မရပါ: '+escapeHTML(error.message)+'</div>';
-return;
-}
-
-if(!data||data.length===0){
-$("categoryList").innerHTML='<div class="empty">ဒီစာရင်းထဲမှာ Category မရှိသေးပါ။</div>';
-return;
-}
-
-$("categoryList").innerHTML=data.map(c=>
-'<div class="category-row"><div><div class="category-name">'+escapeHTML(c.name)+'</div><div class="category-meta">အစီအစဉ်: '+Number(c.sort_order||0)+'</div></div><div class="actions">'+
-(categoryMode==="active"
-?'<button class="secondary" data-action="rename" data-id="'+c.id+'" data-name="'+escapeHTML(c.name)+'">ပြင်မည်</button><button class="danger" data-action="archive" data-id="'+c.id+'">Archive</button>'
-:'<button data-action="restore" data-id="'+c.id+'">ပြန်ဖွင့်မည်</button>')+
-'</div></div>'
-).join("");
-}
-
-async function addCategory(){
-const name=$("categoryName").value.trim();
-if(!name){showMessage("Category အမည် ဖြည့်ပါ။","error");return;}
-
-$("addCategory").disabled=true;
-try{
-const {error}=await db.rpc("add_category",{p_name:name,p_sort_order:0});
-if(error)throw error;
-
-$("categoryName").value="";
-showMessage("Category ထည့်သွင်းပြီးပါပြီ။","success");
-categoryMode="active";
-setTabs();
-await loadCategories();
-}catch(e){
-showMessage("ထည့်မရပါ: "+e.message,"error");
-}finally{
-$("addCategory").disabled=false;
-}
-}
-
-function setTabs(){
-$("activeTab").className=categoryMode==="active"?"active":"secondary";
-$("archivedTab").className=categoryMode==="archived"?"active":"secondary";
-}
-
-async function categoryAction(action,id,name){
-try{
-if(action==="rename"){
-const next=prompt("Category အမည်အသစ် ရိုက်ထည့်ပါ။",name);
-if(next===null)return;
-if(!next.trim()){alert("အမည်လွတ်မဖြစ်ရပါ။");return;}
-
-const {error}=await db.rpc("rename_category",{
-p_category_id:id,p_new_name:next.trim()
-});
-if(error)throw error;
-
-}else if(action==="archive"){
-if(!confirm("ဒီ Category ကို Archive လုပ်မှာ သေချာပါသလား။ Active Products ရှိနေပါက Archive လုပ်လို့မရပါ။"))return;
-
-const {error}=await db.rpc("set_category_archived",{
-p_category_id:id,p_is_archived:true
-});
-if(error)throw error;
-
-}else if(action==="restore"){
-if(!confirm("ဒီ Category ကို ပြန်အသုံးပြုမလား။"))return;
-
-const {error}=await db.rpc("set_category_archived",{
-p_category_id:id,p_is_archived:false
-});
-if(error)throw error;
-}
-
-showMessage("လုပ်ဆောင်မှု အောင်မြင်ပါသည်။","success");
-await loadCategories();
-
-}catch(e){
-showMessage("လုပ်ဆောင်၍မရပါ: "+e.message,"error");
-}
-}
-
-$("openCategories").addEventListener("click",showCategories);
-$("backDashboard").addEventListener("click",showDashboard);
-$("addCategory").addEventListener("click",addCategory);
-$("categoryName").addEventListener("keydown",e=>{
-if(e.key==="Enter")addCategory();
-});
-$("reloadCategories").addEventListener("click",loadCategories);
-
-$("activeTab").addEventListener("click",()=>{
-categoryMode="active";setTabs();loadCategories();
-});
-$("archivedTab").addEventListener("click",()=>{
-categoryMode="archived";setTabs();loadCategories();
-});
-
-$("categoryList").addEventListener("click",e=>{
-const b=e.target.closest("button[data-action]");
-if(b)categoryAction(b.dataset.action,b.dataset.id,b.dataset.name||"");
-});
-
-loadWarehouses();
-</script>
-</body>
-</html>
+const SUPABASE_URL='https://abzjkwzbxstlvcxkvxep.supabase.co';const SUPABASE_KEY='sb_publishable_pUaMchvFlefj17f8AhtlVQ_wvOxhSWY';const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);const $=id=>document.getElementById(id);let warehouses=[],categories=[],products=[],units=[],catMode=false,prodMode=false,opItemCount=0;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const msg=(id,t,ok=false)=>{$(id).textContent=t;$(id).className='msg '+(ok?'ok':'err')};const uuid=()=>crypto.randomUUID();const opt=(arr,placeholder='ရွေးပါ')=>'<option value="">'+placeholder+'</option>'+arr.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');
+async function rpc(name,args){const {data,error}=await db.rpc(name,args);if(error)throw error;return data}
+function go(v){document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));$(v).classList.remove('hidden');document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));if(v==='categories')loadCategories();if(v==='products')loadProducts();if(v==='dashboard')loadDashboard()}
+$('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-view]');if(b)go(b.dataset.view)});document.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>go(x.dataset.go));
+async function loadBase(){try{let [w,c,p,u]=await Promise.all([db.from('warehouses').select('id,name').order('name'),db.from('categories').select('id,name,is_archived,sort_order').order('name'),db.from('products').select('id,name,company,category_id,is_archived,created_at').order('name'),db.from('product_units').select('id,product_id,unit_name,is_archived').order('unit_name')]);for(let [r,n] of [[w,'warehouses'],[c,'categories'],[p,'products'],[u,'product_units']])if(r.error)throw r.error;warehouses=w.data;categories=c.data;products=p.data;units=u.data;fillSelects();await loadDashboard()}catch(e){alert('Database ချိတ်ဆက်မှု မအောင်မြင်ပါ: '+e.message)}}
+function fillSelects(){let wo=opt(warehouses);['opWarehouse','fromWarehouse','toWarehouse','hWarehouse','lowWarehouse'].forEach(id=>$(id).innerHTML=(id==='hWarehouse'?'<option value="">အားလုံး</option>':wo));$('pCategory').innerHTML=opt(categories.filter(x=>!x.is_archived));let po=opt(products.filter(x=>!x.is_archived).map(x=>({id:x.id,name:x.name})));['hProduct','lowProduct'].forEach(id=>$(id).innerHTML=(id==='hProduct'?'<option value="">အားလုံး</option>':'')+po);$('lowProduct').onchange=fillLowUnits;fillLowUnits();}
+async function loadDashboard(){let [c,p,u,r]=await Promise.all([db.from('categories').select('id',{count:'exact',head:true}),db.from('products').select('id',{count:'exact',head:true}),db.from('product_units').select('id',{count:'exact',head:true}),db.from('stock_records').select('id',{count:'exact',head:true})]);$('sCats').textContent=c.count??'—';$('sProducts').textContent=p.count??'—';$('sUnits').textContent=u.count??'—';$('sRecords').textContent=r.count??'—';let lines=warehouses.map(w=>'<div class="listrow"><b>'+esc(w.name)+'</b><span class="pill">Connected</span></div>').join('');$('dashWarehouses').innerHTML=lines||'မရှိပါ';$('warehouseDetails').innerHTML=lines||'မရှိပါ'}
+async function loadCategories(){let {data,error}=await db.from('categories').select('*').eq('is_archived',catMode).order('sort_order').order('name');if(error){$('catList').textContent=error.message;return} $('catList').innerHTML=data.length?data.map(c=>'<div class="listrow"><div><div class="name">'+esc(c.name)+'</div><div class="sub">Sort: '+c.sort_order+'</div></div><div class="actions">'+(!catMode?'<button class="secondary" onclick="renameCat(\''+c.id+'\',\''+esc(c.name).replace(/'/g,"\\'")+'\')">ပြင်</button><button class="danger" onclick="archiveCat(\''+c.id+'\',true)">Archive</button>':'<button onclick="archiveCat(\''+c.id+'\',false)">ပြန်ဖွင့်</button>')+'</div></div>').join(''):'<div class="empty">စာရင်းမရှိသေးပါ။</div>';let activeUnits=units.filter(u=>!u.is_archived);$('unitList').innerHTML=activeUnits.length?activeUnits.map(u=>{let p=products.find(x=>x.id===u.product_id);return '<div class="listrow"><div><b>'+esc(p?.name||'Unknown')+'</b><div class="sub">'+esc(u.unit_name)+'</div></div><button class="secondary" onclick="renameUnit(\''+u.id+'\',\''+esc(u.unit_name).replace(/'/g,"\\'")+'\')">ပြင်</button></div>'}).join(''):'<div class="empty">Unit မရှိသေးပါ။ Product ထဲမှ ထည့်နိုင်ပါသည်။</div>'}
+$('addCat').onclick=async()=>{let name=$('catName').value.trim();if(!name)return msg('catMsg','Category အမည်ဖြည့်ပါ။');try{await rpc('add_category',{p_name:name,p_sort_order:0});$('catName').value='';msg('catMsg','ထည့်သွင်းပြီးပါပြီ။',true);await loadBase();loadCategories()}catch(e){msg('catMsg',e.message)}};$('catActive').onclick=()=>{catMode=false;loadCategories()};$('catArchived').onclick=()=>{catMode=true;loadCategories()};$('reloadCats').onclick=loadCategories;
+window.renameCat=async(id,old)=>{let n=prompt('Category အမည်အသစ်',old);if(n===null||!n.trim())return;try{await rpc('rename_category',{p_category_id:id,p_new_name:n.trim()});await loadBase();loadCategories()}catch(e){alert(e.message)}};window.archiveCat=async(id,v)=>{if(!confirm(v?'Archive လုပ်မလား။ Active Product ရှိလျှင် မရနိုင်ပါ။':'ပြန်အသုံးပြုမလား။'))return;try{await rpc('set_category_archived',{p_category_id:id,p_is_archived:v});await loadBase();loadCategories()}catch(e){alert(e.message)}};window.renameUnit=async(id,old)=>{let n=prompt('Unit အမည်အသစ်',old);if(n===null||!n.trim())return;try{await rpc('rename_product_unit',{p_unit_id:id,p_new_name:n.trim()});await loadBase();loadCategories();loadProducts()}catch(e){alert(e.message)}};
+async function loadProducts(){let {data,error}=await db.from('products').select('*').eq('is_archived',prodMode).order('name');if(error){$('productList').textContent=error.message;return}products=data;let q=$('productSearch').value.toLowerCase();data=data.filter(p=>(p.name+' '+(p.company||'')).toLowerCase().includes(q));$('productList').innerHTML=data.length?data.map(p=>{let cat=categories.find(c=>c.id===p.category_id);let us=units.filter(u=>u.product_id===p.id);return '<div class="listrow"><div style="flex:1"><div class="name">'+esc(p.name)+'</div><div class="sub">'+esc(cat?.name||'')+(p.company?' · '+esc(p.company):'')+'</div><div class="sub">Units: '+(us.map(u=>esc(u.unit_name)).join(', ')||'မရှိသေးပါ')+'</div><div class="actions" style="margin-top:8px"><button class="secondary" onclick="addUnit(\''+p.id+'\')">+ Unit</button><button class="secondary" onclick="editProduct(\''+p.id+'\')">ပြင်</button>'+(prodMode?'<button onclick="archiveProduct(\''+p.id+'\',false)">Restore</button>':'<button class="danger" onclick="archiveProduct(\''+p.id+'\',true)">Archive</button>')+'</div></div></div>'}).join(''):'<div class="empty">Product မရှိသေးပါ။</div>';fillSelects()}
+$('addProduct').onclick=async()=>{let name=$('pName').value.trim(),cat=$('pCategory').value,company=$('pCompany').value.trim()||null;if(!name||!cat)return msg('productMsg','Product Name နှင့် Category ရွေးပါ။');try{await rpc('add_product',{p_name:name,p_category_id:cat,p_company:company});$('pName').value='';$('pCompany').value='';msg('productMsg','Product ထည့်ပြီးပါပြီ။ Unit ကိုလည်း ထည့်ပေးပါ။',true);await loadBase();loadProducts()}catch(e){msg('productMsg',e.message)}};$('prodActive').onclick=()=>{prodMode=false;loadProducts()};$('prodArchived').onclick=()=>{prodMode=true;loadProducts()};$('reloadProducts').onclick=loadProducts;$('productSearch').oninput=loadProducts;
+window.addUnit=async id=>{let n=prompt('Unit အမည်ထည့်ပါ (ဥပမာ ပါကင်၊ အိတ်)');if(n===null||!n.trim())return;try{await rpc('add_product_unit',{p_product_id:id,p_unit_name:n.trim()});await loadBase();loadProducts();loadCategories()}catch(e){alert(e.message)}};window.editProduct=async id=>{let p=products.find(x=>x.id===id);if(!p)return;let n=prompt('Product Name',p.name);if(n===null)return;let currentCat=categories.find(c=>c.id===p.category_id);let catName=prompt('Category အမည် (မပြောင်းလိုပါက မူလအမည်ထားပါ)',currentCat?.name||'');if(catName===null)return;let chosen=categories.find(c=>!c.is_archived&&c.name.toLowerCase()===catName.trim().toLowerCase());if(!chosen){alert('ဒီ Category ကို မတွေ့ပါ။ Category အမည်ကို အတိအကျထည့်ပါ။');return}let co=prompt('Company',p.company||'');try{await rpc('update_product',{p_product_id:id,p_name:n.trim(),p_category_id:chosen.id,p_company:co?.trim()||null});await loadBase();loadProducts()}catch(e){alert(e.message)}};window.archiveProduct=async(id,v)=>{if(!confirm(v?'ဒီ Product ကို Archive လုပ်မလား။':'ပြန်အသုံးပြုမလား။'))return;try{await rpc('set_product_archived',{p_product_id:id,p_is_archived:v});await loadBase();loadProducts()}catch(e){alert(e.message)}};
+function productUnitOptions(){return products.filter(p=>!p.is_archived).map(p=>({p,us:units.filter(u=>u.product_id===p.id&&!u.is_archived)})).filter(x=>x.us.length)}function addOperationItem(){let id=++opItemCount;let choices=productUnitOptions();let el=document.createElement('div');el.className='panel';el.id='oprow'+id;el.innerHTML='<div class="field"><label>Product</label><select class="oiProduct">'+opt(choices.map(x=>({id:x.p.id,name:x.p.name})) )+'</select></div><div class="row"><div class="field"><label>Unit</label><select class="oiUnit"><option value="">Product ရွေးပါ</option></select></div><div class="field"><label>Quantity</label><input class="oiQty" type="number" min="0.01" step="0.01" placeholder="0"></div></div><button class="danger" onclick="this.parentElement.remove()">ဖယ်ရှားမည်</button>';el.querySelector('.oiProduct').onchange=e=>{let us=units.filter(u=>u.product_id===e.target.value&&!u.is_archived);el.querySelector('.oiUnit').innerHTML=opt(us.map(u=>({id:u.id,name:u.unit_name}))) };$('opItems').appendChild(el)}$('addOpItem').onclick=addOperationItem;
+function opFields(){let t=$('opType').value;let trans=t==='transfer';$('warehouseField').classList.toggle('hidden',trans);$('fromField').classList.toggle('hidden',!trans);$('toField').classList.toggle('hidden',!trans);$('reasonField').classList.toggle('hidden',t!=='correction');$('opNotice').textContent=t==='opening'?'Opening Stock ကို ပထမဆုံးလက်ကျန်ထည့်ရန်သာ အသုံးပြုပါ။ ထပ်မံထည့်၍မရသော Product/Unit များကို Database က တားမြစ်ပါမည်။':t==='correction'?'လက်ကျန်ကို မှန်ကန်သောအရေအတွက်သို့ ပြင်ဆင်ရန် အသုံးပြုပါ။ လက်ရှိစာရင်းကိုကြည့်ပြီး ပြင်ဆင်ပြီးနောက် ရှိရမည့် လက်ကျန်အရေအတွက်ကို ထည့်ပါ။':t==='transfer'?'Source Warehouse မှ Destination Warehouse သို့ လွှဲပြောင်းပါ။ Source လက်ကျန်မလုံလောက်လျှင် မအောင်မြင်ပါ။':'Quantity ကို အပေါင်းကိန်းဖြင့် ထည့်ပါ။';document.querySelectorAll('.oiQty').forEach(x=>x.placeholder=t==='correction'?'နောက်ဆုံးလက်ကျန်':'0')}$('opType').onchange=opFields;opFields();addOperationItem();
+$('submitOperation').onclick=async()=>{let t=$('opType').value,items=[...document.querySelectorAll('#opItems .panel')].map(el=>({product_id:el.querySelector('.oiProduct').value,unit_id:el.querySelector('.oiUnit').value,quantity:Number(el.querySelector('.oiQty').value)}));if(!items.length||items.some(x=>!x.product_id||!x.unit_id||!Number.isFinite(x.quantity)||(t==='correction'?x.quantity<0:x.quantity<=0))){return msg('opMsg','Product, Unit နှင့် Quantity မှန်ကန်စွာ ဖြည့်ပါ။')}let args,fn;if(t==='opening'){fn='record_opening_stock';args={p_operation_id:uuid(),p_items:items.map(x=>({...x,warehouse_id:$('opWarehouse').value}))}}else if(t==='STOCK_IN'||t==='STOCK_OUT'){fn='record_stock_in_out';args={p_operation_id:uuid(),p_operation_type:t,p_warehouse_id:$('opWarehouse').value,p_items:items,p_allow_negative:false}}else if(t==='transfer'){if(!$('fromWarehouse').value||!$('toWarehouse').value||$('fromWarehouse').value===$('toWarehouse').value)return msg('opMsg','Warehouse နှစ်ခု မတူရပါ။');fn='transfer_stock';args={p_operation_id:uuid(),p_from_warehouse_id:$('fromWarehouse').value,p_to_warehouse_id:$('toWarehouse').value,p_items:items}}else{fn='correct_stock';args={p_operation_id:uuid(),p_warehouse_id:$('opWarehouse').value,p_items:items,p_reason:$('opReason').value.trim()||null}}if((t==='opening'||t==='STOCK_IN'||t==='STOCK_OUT'||t==='correction')&&!$('opWarehouse').value)return msg('opMsg','Warehouse ရွေးပါ။');if(t==='correction'&&!$('opReason').value.trim())return msg('opMsg','Correction အကြောင်းပြချက် ဖြည့်ပါ။');if(!confirm('ဒီ Stock Operation ကို သိမ်းမလား။'))return;let b=$('submitOperation');b.disabled=true;try{let result=await rpc(fn,args);msg('opMsg','သိမ်းဆည်းပြီးပါပြီ။ '+JSON.stringify(result),true);$('opItems').innerHTML='';opItemCount=0;addOperationItem();await loadBase()}catch(e){msg('opMsg','မအောင်မြင်ပါ: '+e.message)}finally{b.disabled=false}};
+$('loadHistory').onclick=async()=>{let {data,error}=await db.rpc('get_stock_history',{p_product_id:$('hProduct').value||null,p_warehouse_id:$('hWarehouse').value||null,p_operation_type:$('hType').value||null,p_limit:100,p_offset:0});if(error)return $('historyList').textContent=error.message;$('historyList').innerHTML=data.length?'<div class="tablewrap"><table><thead><tr><th>နေ့/အချိန်</th><th>Operation</th><th>Product / Unit</th><th>Warehouse</th><th>Qty</th><th>Before → After</th></tr></thead><tbody>'+data.map(x=>'<tr><td>'+new Date(x.recorded_at).toLocaleString('en-GB',{timeZone:'Asia/Yangon'})+'</td><td>'+esc(x.operation_type)+'</td><td>'+esc(x.product_name)+'<div class="sub">'+esc(x.unit_name)+'</div></td><td>'+esc(x.warehouse_name||((x.from_warehouse_name||'')+' → '+(x.to_warehouse_name||'')))+'</td><td class="num">'+x.quantity+'</td><td class="num">'+(x.before_quantity??x.source_before_quantity??'—')+' → '+(x.after_quantity??x.source_after_quantity??'—')+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">မှတ်တမ်းမရှိသေးပါ။</div>'};
+$('loadLow').onclick=async()=>{let {data,error}=await db.rpc('get_low_stock_items');if(error)return $('lowList').textContent=error.message;$('lowList').innerHTML=data.length?data.map(x=>'<div class="listrow"><div><b>'+esc(x.product_name)+'</b><div class="sub">'+esc(x.unit_name)+' · '+esc(x.warehouse_name)+'</div></div><div style="text-align:right"><b>'+x.current_quantity+'</b><div class="sub">သတ်မှတ်ချက်: '+x.alert_threshold+'</div></div></div>').join(''):'<div class="empty">Low Stock မရှိပါ။</div>'};function fillLowUnits(){let p=$('lowProduct').value;$('lowUnit').innerHTML=opt(units.filter(u=>u.product_id===p&&!u.is_archived).map(u=>({id:u.id,name:u.unit_name})))}$('saveThreshold').onclick=async()=>{try{await rpc('set_low_stock_threshold',{p_product_id:$('lowProduct').value,p_warehouse_id:$('lowWarehouse').value,p_unit_id:$('lowUnit').value,p_threshold:Number($('lowThreshold').value)});msg('lowMsg','Threshold သိမ်းပြီးပါပြီ။',true);$('loadLow').click()}catch(e){msg('lowMsg',e.message)}};
+loadBase();
+</script></body></html>
