@@ -168,12 +168,16 @@ function addLine(container,type){
   el.querySelector('.removeLine').onclick=()=>{el.remove();saveDraft(type);};
   $(container).appendChild(el); return el;
 }
-function getLines(container){
+function readDraftLines(container){
   return [...$(container).querySelectorAll('.lineCard')].map(el=>({
     productId:el.querySelector('.lineProduct').value,
     unitId:el.querySelector('.lineUnit').value,
-    qty:Number(el.querySelector('.lineQty').value)
-  })).filter(x=>x.productId&&x.unitId&&Number.isFinite(x.qty)&&x.qty>0);
+    qty:el.querySelector('.lineQty').value
+  }));
+}
+function getLines(container){
+  return readDraftLines(container).map(x=>({...x,qty:Number(x.qty)}))
+    .filter(x=>x.productId&&x.unitId&&Number.isFinite(x.qty)&&x.qty>0);
 }
 function mergeLines(lines){
   const map=new Map();for(const line of lines){const key=line.productId+'|'+line.unitId;if(!map.has(key))map.set(key,{...line});else map.get(key).qty+=line.qty;}return [...map.values()];
@@ -181,7 +185,7 @@ function mergeLines(lines){
 function draftId(d){if(!d.operationId)d.operationId=AMT_API.operationId();return d.operationId;}
 function saveDraft(type){
   const container=type==='in'?'inLines':type==='out'?'outLines':'transferLines';
-  const d=db.drafts[type]||{};draftId(d);d.lines=getLines(container);
+  const d=db.drafts[type]||{};draftId(d);d.lines=readDraftLines(container);
   if(type==='in')Object.assign(d,{mode:inMode,warehouse:$('inWarehouse').value,date:$('inDate').value,supplier:$('inSupplier').value,notes:$('inNotes').value});
   if(type==='out')d.warehouse=$('outWarehouse').value;
   if(type==='transfer')Object.assign(d,{from:$('fromWh').value,to:$('toWh').value});
@@ -202,7 +206,7 @@ function restoreDraft(type){
     for(const l of d.lines||[]){
       const el=addLine(container,type);el.querySelector('.lineProduct').value=l.productId;
       el.querySelector('.lineProduct').dispatchEvent(new Event('change'));
-      el.querySelector('.lineUnit').value=l.unitId;el.querySelector('.lineQty').value=l.qty;
+      el.querySelector('.lineUnit').value=l.unitId||'';el.querySelector('.lineQty').value=l.qty??'';
     }
     if(!d.operationId)draftId(d);
     if(!d.lines || !d.lines.length) addLine(container,type);
@@ -228,6 +232,12 @@ $('inDate').onchange=()=>saveDraft('in');$('inSupplier').oninput=()=>saveDraft('
 
 function review(type){
   const container=type==='in'?'inLines':type==='out'?'outLines':'transferLines';
+  const rawLines=readDraftLines(container);
+  const incomplete=rawLines.some(x=>{
+    const touched=!!(x.productId||x.unitId||String(x.qty||'').trim());
+    return touched&&(!x.productId||!x.unitId||!Number.isFinite(Number(x.qty))||Number(x.qty)<=0);
+  });
+  if(incomplete)return toast('အချက်အလက်မပြည့်သေးသော ပစ္စည်းလိုင်းရှိပါသည်။ ပြည့်စုံအောင်ဖြည့်ပါ သို့မဟုတ် ဖယ်ရှားပါ။');
   const lines=mergeLines(getLines(container));if(!lines.length)return toast('ပစ္စည်း၊ Unit၊ Quantity ဖြည့်ပါ');
   const warehouse=type==='in'?$('inWarehouse').value:type==='out'?$('outWarehouse').value:null;
   const from=$('fromWh').value,to=$('toWh').value;
