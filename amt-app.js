@@ -347,7 +347,7 @@ async function confirmTransaction(type,lines,warehouse,from,to){
     const refreshNotice=refreshed?'':'<div class="notice">စာရင်းကို Server မှ သိမ်းပြီးပါပြီ။ လက်ရှိ Data ကို ပြန်ရယူမရသေးပါ။ Internet ပြန်ကောင်းချိန် Refresh လုပ်ပါ။</div>';
     $(target).innerHTML='<div class="notice good">Server မှ စာရင်းသိမ်းဆည်းမှု အောင်မြင်ကြောင်း အတည်ပြုပြီးပါပြီ။ '+lines.length+' လိုင်း</div>'+refreshNotice+'<button class="secondary" id="done'+type+'">ပြီးပါပြီ</button>';
     $('done'+type).onclick=()=>$(target).innerHTML='';
-    toast(result.duplicate?'ဒီလုပ်ဆောင်ချက်ကို ယခင်က သိမ်းပြီးသားဖြစ်ပါသည်。'.replace('။','။'):(refreshed?'Confirm အောင်မြင်ပါသည်။':'စာရင်းသိမ်းပြီးပါပြီ။ Data ပြန်ရယူရန် Internet စစ်ဆေးပါ။'));
+    toast(result.duplicate?'ဒီလုပ်ဆောင်ချက်ကို ယခင်က သိမ်းပြီးသားဖြစ်ပါသည်။':(refreshed?'Confirm အောင်မြင်ပါသည်။':'စာရင်းသိမ်းပြီးပါပြီ။ Data ပြန်ရယူရန် Internet စစ်ဆေးပါ။'));
   }catch(e){fail(e);button.disabled=false;button.textContent='Confirm & Save';}
 }
 function clearDraft(type){
