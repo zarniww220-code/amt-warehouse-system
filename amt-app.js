@@ -129,8 +129,9 @@ function showProductDetail(id){
   $('editProductPrice').onclick=async()=>{
     const raw=prompt('ရောင်းဈေးအသစ် (ကျပ်) ထည့်ပါ',p.sellingPrice===null?'':String(p.sellingPrice));
     if(raw===null)return;
-    const value=raw.trim()===''?null:Number(raw.replace(/,/g,''));
-    if(value!==null&&(!Number.isFinite(value)||value<0))return toast('ရောင်းဈေး မှန်ကန်စွာ ထည့်ပါ');
+    if(raw.trim()==='')return toast('ရောင်းဈေး ဖြည့်ပါ');
+    const value=Number(raw.replace(/,/g,''));
+    if(!Number.isFinite(value)||value<0)return toast('ရောင်းဈေး မှန်ကန်စွာ ထည့်ပါ');
     try{await AMT_API.saveProductDetails(p.id,value,p.notes||'');await refreshData();showProductDetail(p.id);toast('ရောင်းဈေး သိမ်းပြီးပါပြီ');}catch(e){fail(e);}
   };
   $('saveProductNotes').onclick=async()=>{
