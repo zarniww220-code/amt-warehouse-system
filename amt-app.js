@@ -205,6 +205,7 @@ function restoreDraft(type){
       el.querySelector('.lineUnit').value=l.unitId;el.querySelector('.lineQty').value=l.qty;
     }
     if(!d.operationId)draftId(d);
+    if(!d.lines || !d.lines.length) addLine(container,type);
     // Persist the restored unit and quantity values after change handlers have run.
     saveDraft(type);
   }else{if(type==='in')$('inDate').value=today();addLine(container,type);saveDraft(type);}
