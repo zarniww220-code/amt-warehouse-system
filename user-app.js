@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let data={warehouses:[],categories:[],products:[],units:[],balances:[]};
 let selectedWarehouse=null,selectedCategory=null,selectedProduct=null;
-const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+const client=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 function balance(pid,uid,wid){const row=data.balances.find(x=>x.product_id===pid&&x.unit_id===uid&&x.warehouse_id===wid);return row?Number(row.quantity||0):null;}
 function productInWarehouse(p,wid){return data.balances.some(x=>x.product_id===p.id&&x.warehouse_id===wid);}
 function activeUnits(pid){return data.units.filter(u=>u.product_id===pid&&!u.is_archived);}
@@ -18,6 +18,7 @@ function setStatus(online,message){$('connectionText').textContent=message;$('co
 function saveSnapshot(){try{localStorage.setItem(CACHE_KEY,JSON.stringify({data,savedAt:new Date().toISOString()}));}catch(e){console.warn('Snapshot cache unavailable',e);}}
 function loadSnapshot(){try{const s=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(s?.data){data=s.data;$('updatedText').textContent='သိမ်းထားသောစာရင်း';return true;}}catch{}return false;}
 async function loadData(){
+ if(!client)throw new Error('Supabase Library မရရှိသေးပါ။ Internet ချိတ်ဆက်ပြီး ပြန်ဖွင့်ပါ။');
  const [w,c,p,u,b]=await Promise.all([
   client.from('warehouses').select('id,name').order('name'),
   client.from('categories').select('id,name,sort_order,is_archived').order('sort_order').order('name'),
@@ -49,7 +50,7 @@ function renderProducts(){
  const q=$('warehouseSearch').value.trim().toLowerCase();
  const rows=visibleProducts(selectedWarehouse).filter(p=>p.category_id===selectedCategory&&p.name.toLowerCase().includes(q));
  $('productList').innerHTML='<div class="item"><button class="back small" id="backCategories">‹ Category များ</button><strong>'+esc(data.categories.find(c=>c.id===selectedCategory)?.name||'')+'</strong></div>'+
- rows.map(p=>'<div class="item"><div class="itemMain"><strong>'+esc(p.name)+'</strong><div class="price">'+esc(price(p))+'</div></div><button class="secondary small" data-open-product="'+esc(p.id)+'">အသေးစိတ်</button></div>').join('')||'<div class="empty">Product မရှိပါ။</div>';
+ (rows.length?rows.map(p=>'<div class="item"><div class="itemMain"><strong>'+esc(p.name)+'</strong><div class="price">'+esc(price(p))+'</div></div><button class="secondary small" data-open-product="'+esc(p.id)+'">အသေးစိတ်</button></div>').join(''):'<div class="empty">Product မရှိပါ။</div>');
 }
 function showProduct(id){
  selectedProduct=id;const p=data.products.find(x=>x.id===id);if(!p)return;
