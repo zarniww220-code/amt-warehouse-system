@@ -63,12 +63,26 @@ function showProduct(id){
  '<div class="sectionTitle">မှတ်ချက် / ဖော်ပြချက်</div><div class="note">'+(p.notes?esc(p.notes):'မှတ်ချက်မရှိပါ။')+'</div>';
 }
 function renderCurrentView(){
- if(selectedWarehouse){
-  if(selectedProduct)showProduct(selectedProduct);
-  else if(selectedCategory)renderProducts();
-  else renderCategories();
+ if(selectedWarehouse&&!data.warehouses.some(w=>w.id===selectedWarehouse)){
+  selectedWarehouse=null;selectedCategory=null;selectedProduct=null;
+  $('warehousePage').classList.add('hidden');$('home').classList.remove('hidden');
  }
- const q=$('globalSearch').value.trim().toLowerCase();if(q)searchAll(q);
+ if(selectedWarehouse){
+  const productsHere=visibleProducts(selectedWarehouse);
+  if(selectedProduct&&!productsHere.some(p=>p.id===selectedProduct)){
+   selectedProduct=null;$('productDetail').classList.add('hidden');
+  }
+  if(selectedCategory&&!data.categories.some(c=>c.id===selectedCategory&&!c.is_archived&&productsHere.some(p=>p.category_id===c.id))){
+   selectedCategory=null;$('productList').classList.add('hidden');
+  }
+  if(selectedProduct)showProduct(selectedProduct);
+  else if(selectedCategory){
+   $('categoryList').classList.add('hidden');$('productList').classList.remove('hidden');$('productDetail').classList.add('hidden');renderProducts();
+  }else{
+   $('categoryList').classList.remove('hidden');$('productList').classList.add('hidden');$('productDetail').classList.add('hidden');renderCategories();
+  }
+ }
+ const q=$('globalSearch').value.trim().toLowerCase();searchAll(q);
 }
 async function refreshNow(){
  const btn=$('refreshButton');if(btn)btn.disabled=true;
@@ -91,9 +105,9 @@ document.addEventListener('click',e=>{
  const wh=e.target.closest('[data-open-wh]');if(wh)return showWarehouse(wh.dataset.openWh);
  const cat=e.target.closest('[data-open-cat]');if(cat)return showCategory(cat.dataset.openCat);
  const prod=e.target.closest('[data-open-product]');if(prod)return showProduct(prod.dataset.openProduct);
- if(e.target.id==='backHome'){$('warehousePage').classList.add('hidden');$('home').classList.remove('hidden');}
- if(e.target.id==='backCategories'){$('productList').classList.add('hidden');$('categoryList').classList.remove('hidden');}
- if(e.target.id==='backProducts'){$('productDetail').classList.add('hidden');$('productList').classList.remove('hidden');}
+ if(e.target.id==='backHome'){selectedWarehouse=null;selectedCategory=null;selectedProduct=null;$('warehousePage').classList.add('hidden');$('home').classList.remove('hidden');}
+ if(e.target.id==='backCategories'){selectedCategory=null;selectedProduct=null;$('productList').classList.add('hidden');$('categoryList').classList.remove('hidden');}
+ if(e.target.id==='backProducts'){selectedProduct=null;$('productDetail').classList.add('hidden');$('productList').classList.remove('hidden');}
 });
 $('warehouseSearch').addEventListener('input',()=>{if(!$('productList').classList.contains('hidden'))renderProducts();});
 $('globalSearch').addEventListener('input',e=>searchAll(e.target.value.trim().toLowerCase()));
