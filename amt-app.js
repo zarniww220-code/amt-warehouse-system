@@ -25,6 +25,9 @@ function activeProducts(){ return db.products.filter(p=>!p.archived); }
 function activeCats(){ return db.categories.filter(c=>!c.archived); }
 function activeUnits(pid){ return product(pid)?.units.filter(u=>!u.archived) || []; }
 function productHasStock(p,wid){ return p.units.some(u=>!u.archived && balance(p.id,u.id,wid)>0); }
+// A product belongs to a warehouse once a balance row exists there.
+// Keep it listed even when its quantity reaches zero; never show it in other warehouses.
+function productInWarehouse(p,wid){ return db.balances.some(r=>r.product_id===p.id&&r.warehouse_id===wid); }
 function preserveSelect(id, html){ const el=$(id), old=el.value; el.innerHTML=html; if([...el.options].some(o=>o.value===old))el.value=old; }
 
 async function refreshData(){
@@ -77,9 +80,9 @@ function openWarehouse(id){
   $('warehouseCategories').classList.remove('hidden'); renderWarehouseCats(); showPage('warehouse');
 }
 function renderWarehouseCats(){
-  const cats=activeCats().filter(c=>db.products.some(p=>!p.archived&&p.categoryId===c.id&&productHasStock(p,currentWh)));
+  const cats=activeCats().filter(c=>db.products.some(p=>!p.archived&&p.categoryId===c.id&&productInWarehouse(p,currentWh)));
   $('warehouseCategories').innerHTML=cats.length?cats.map(c=>{
-    const count=db.products.filter(p=>!p.archived&&p.categoryId===c.id&&productHasStock(p,currentWh)).length;
+    const count=db.products.filter(p=>!p.archived&&p.categoryId===c.id&&productInWarehouse(p,currentWh)).length;
     return '<div class="listItem"><div class="main"><strong>'+esc(c.name)+'</strong><div class="sub">'+count+' Products with stock</div></div><button class="secondary small" data-cat="'+c.id+'">ကြည့်ရန် ›</button></div>';
   }).join(''):'<div class="empty">ဒီဂိုဒေါင်တွင် လက်ကျန်ရှိသော Category မရှိသေးပါ။</div>';
   document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>openCategory(b.dataset.cat));
@@ -90,9 +93,9 @@ function openCategory(id){
 }
 function renderCategoryProducts(){
   const q=$('warehouseSearch').value.trim().toLowerCase();
-  const ps=activeProducts().filter(p=>p.categoryId===currentCat&&productHasStock(p,currentWh)&&p.name.toLowerCase().includes(q));
+  const ps=activeProducts().filter(p=>p.categoryId===currentCat&&productInWarehouse(p,currentWh)&&p.name.toLowerCase().includes(q));
   $('categoryProducts').innerHTML='<div class="btnrow"><button class="secondary small" id="backCats">‹ Category များ</button></div><h3>'+esc(catName(currentCat))+'</h3>'+
-    (ps.map(p=>'<div class="listItem"><div class="main"><strong>'+esc(p.name)+'</strong><div class="sub">'+activeUnits(p.id).filter(u=>balance(p.id,u.id,currentWh)>0).map(u=>esc(u.name)+': '+balance(p.id,u.id,currentWh)).join(' · ')+'</div></div><button class="secondary small" data-detail="'+p.id+'">အသေးစိတ်</button></div>').join('')||'<div class="empty">လက်ကျန်ရှိသော ပစ္စည်းမရှိပါ။</div>');
+    (ps.map(p=>'<div class="listItem"><div class="main"><strong>'+esc(p.name)+'</strong><div class="sub">'+activeUnits(p.id).map(u=>esc(u.name)+': '+balance(p.id,u.id,currentWh)).join(' · ')+'</div></div><button class="secondary small" data-detail="'+p.id+'">အသေးစိတ်</button></div>').join('')||'<div class="empty">လက်ကျန်ရှိသော ပစ္စည်းမရှိပါ။</div>');
   $('backCats').onclick=()=>{$('categoryProducts').classList.add('hidden');$('warehouseCategories').classList.remove('hidden');};
   document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>showProductDetail(b.dataset.detail));
 }
@@ -107,7 +110,7 @@ $('warehouseSearch').oninput=()=>{
   if(!$('categoryProducts').classList.contains('hidden'))return renderCategoryProducts();
   const q=$('warehouseSearch').value.trim().toLowerCase();
   if(!q)return renderWarehouseCats();
-  const ps=activeProducts().filter(p=>p.name.toLowerCase().includes(q)&&productHasStock(p,currentWh));
+  const ps=activeProducts().filter(p=>p.name.toLowerCase().includes(q)&&productInWarehouse(p,currentWh));
   $('warehouseCategories').innerHTML=ps.map(p=>'<div class="listItem"><div class="main"><strong>'+esc(p.name)+'</strong><div class="sub">'+esc(catName(p.categoryId))+'</div></div><button class="secondary small" data-detail="'+p.id+'">အသေးစိတ်</button></div>').join('')||'<div class="empty">မတွေ့ပါ။</div>';
   document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>showProductDetail(b.dataset.detail));
 };
