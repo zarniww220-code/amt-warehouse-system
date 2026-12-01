@@ -226,7 +226,7 @@ $('inDate').onchange=()=>saveDraft('in');$('inSupplier').oninput=()=>saveDraft('
 function review(type){
   const container=type==='in'?'inLines':type==='out'?'outLines':'transferLines';
   const lines=mergeLines(getLines(container));if(!lines.length)return toast('ပစ္စည်း၊ Unit၊ Quantity ဖြည့်ပါ');
-  const warehouse=type==='in'?$ ('inWarehouse').value:type==='out'?$ ('outWarehouse').value:null;
+  const warehouse=type==='in'?$('inWarehouse').value:type==='out'?$('outWarehouse').value:null;
   const from=$('fromWh').value,to=$('toWh').value;
   if(type==='transfer'&&(!from||!to||from===to))return toast('Warehouse နှစ်ခု မတူရပါ');
   if(type!=='transfer'&&!warehouse)return toast('Warehouse ရွေးပါ');
@@ -267,9 +267,9 @@ async function confirmTransaction(type,lines,warehouse,from,to){
       else if(type==='out')result=await AMT_API.stockInOut({operation_id,operation_type:'STOCK_OUT',warehouse_id:warehouse,items});
       else result=await AMT_API.transfer({operation_id,from_warehouse_id:from,to_warehouse_id:to,items});
     }catch(rpcError){
-      const status=await AMT_API.operationStatus(operation_id);
-      if(!status||status.operation_type!==expected)throw rpcError;
-      result={success:true,duplicate:true};
+      // Keep the draft and its operation ID. Retrying the identical request is safe:
+      // the database RPC returns its stored duplicate result when it already committed.
+      throw rpcError;
     }
     if(!result?.success)throw new Error('Server က အောင်မြင်ကြောင်း အတည်မပြုပါ။ Draft ကို မဖျက်ထားပါ။');
     const container=type==='in'?'inLines':type==='out'?'outLines':'transferLines';
@@ -336,7 +336,7 @@ $('confirmAdjustment').onclick=async()=>{
   try{
     let result;
     try{result=await AMT_API.correctStock({operation_id:pending.operationId,warehouse_id:wid,items:[{product_id:pid,unit_id:unitId,quantity:target}],reason});}
-    catch(rpcError){const status=await AMT_API.operationStatus(pending.operationId);if(!status||status.operation_type!=='CORRECTION')throw rpcError;result={success:true,duplicate:true};}
+    catch(rpcError){throw rpcError;}
     if(!result?.success)throw new Error('Server အတည်ပြုချက် မရရှိပါ။');
     localStorage.removeItem('amt_adjust_pending_v1');$('adjustQty').value='';$('adjustReason').value='';
     await refreshData();renderBalance();toast('Adjustment သိမ်းပြီးပါပြီ။');
