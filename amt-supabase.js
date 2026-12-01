@@ -287,6 +287,7 @@
     loadMasterData,
     refreshBalances,
     stockInOut,
+    stockInOutWithDetails,
     openingStock,
     transfer,
     correctStock,
