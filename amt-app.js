@@ -108,6 +108,12 @@ function yangonDate(value, withTime=false){
     : {timeZone:'Asia/Yangon',day:'2-digit',month:'2-digit',year:'numeric'};
   return new Intl.DateTimeFormat('en-GB',opts).format(d);
 }
+function yangonDateKey(value){
+  if(!value)return '';
+  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Yangon',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(value));
+  const get=type=>parts.find(x=>x.type===type)?.value||'';
+  return get('year')+'-'+get('month')+'-'+get('day');
+}
 function showProductDetail(id){
   const p=product(id); if(!p)return;
   $('warehouseProductDetail').classList.remove('hidden'); $('categoryProducts').classList.add('hidden');
@@ -405,7 +411,7 @@ async function renderHistory(){
     const rows=await AMT_API.history({warehouse_id:wid,operation_type:op,limit:500,offset:0});
     const q=$('historySearch').value.trim().toLowerCase(),from=$('historyFrom').value,to=$('historyTo').value;
     const filtered=rows.filter(r=>{
-      const day=String(r.recorded_at).slice(0,10);
+      const day=yangonDateKey(r.recorded_at);
       const kind=histFilter!=='in'||r.operation_type==='STOCK_IN'||r.operation_type==='OPENING_STOCK';
       return kind&&(!from||day>=from)&&(!to||day<=to)&&(!q||String(r.product_name||'').toLowerCase().includes(q));
     });
@@ -414,7 +420,7 @@ async function renderHistory(){
     list.innerHTML=records.length?records.map(([id,items])=>{
       const r=items[0],name={STOCK_IN:'Stock In',STOCK_OUT:'Stock Out',OPENING_STOCK:'Opening Stock',TRANSFER:'Stock Transfer',CORRECTION:'Adjustment'}[r.operation_type]||r.operation_type;
       const place=r.operation_type==='TRANSFER'?esc(r.from_warehouse_name)+' → '+esc(r.to_warehouse_name):esc(r.warehouse_name||'—');
-      return '<div class="listItem"><div class="main"><strong>'+name+'</strong><div class="sub">'+new Date(r.recorded_at).toLocaleString()+' · '+place+' · '+items.length+' lines</div></div><button class="secondary small" data-hdetail="'+id+'">အသေးစိတ်</button></div>';
+      return '<div class="listItem"><div class="main"><strong>'+name+'</strong><div class="sub">'+yangonDate(r.recorded_at,true)+' · '+place+' · '+items.length+' lines</div></div><button class="secondary small" data-hdetail="'+id+'">အသေးစိတ်</button></div>';
     }).join(''):'<div class="empty">မှတ်တမ်းမရှိပါ။</div>';
     document.querySelectorAll('[data-hdetail]').forEach(b=>b.onclick=()=>showHistoryDetail(b.dataset.hdetail,groups));
   }catch(e){list.innerHTML='<div class="empty">History ဖတ်မရပါ။ '+esc(e.message)+'</div>';}
@@ -424,7 +430,7 @@ function showHistoryDetail(id,groups){
   const details=items.map(x=>'<div class="listItem"><div class="main"><strong>'+esc(x.product_name)+'</strong><div class="sub">'+esc(x.unit_name)+' · '+
     (x.operation_type==='TRANSFER'?'From '+x.source_before_quantity+' → '+x.source_after_quantity+' / To '+x.destination_before_quantity+' → '+x.destination_after_quantity:'Before '+x.before_quantity+' → After '+x.after_quantity)+
     (x.correction_reason?' · '+esc(x.correction_reason):'')+'</div></div><b>'+x.quantity+'</b></div>').join('');
-  const d=document.createElement('div');d.innerHTML='<div class="card"><h3>Transaction Details</h3><div class="sub">'+new Date(r.recorded_at).toLocaleString()+'</div>'+details+'<button class="secondary" id="closeDetail">ပိတ်မည်</button></div>';
+  const d=document.createElement('div');d.innerHTML='<div class="card"><h3>Transaction Details</h3><div class="sub">'+yangonDate(r.recorded_at,true)+'</div>'+details+'<button class="secondary" id="closeDetail">ပိတ်မည်</button></div>';
   $('historyList').prepend(d);$('closeDetail').onclick=()=>d.remove();
 }
 $('lowTabs').onclick=e=>{
