@@ -41,6 +41,12 @@ async function refreshData(){
   if($('lowstock').classList.contains('active'))renderLow();
   if(currentWh && $('warehouse').classList.contains('active'))renderWarehouseCats();
 }
+
+// A committed transaction must remain a success even if the follow-up data refresh fails.
+async function refreshAfterCommit(){
+  try{await refreshData();return true;}
+  catch(error){console.warn('Transaction committed, but refreshing the latest data failed.',error);return false;}
+}
 function initSelects(){
   const wh=opt(db.warehouses);
   ['inWarehouse','outWarehouse','fromWh','toWh','balanceWh','lowWh'].forEach(id=>preserveSelect(id,wh));
@@ -336,11 +342,12 @@ async function confirmTransaction(type,lines,warehouse,from,to){
     if(!result?.success)throw new Error('Server က အောင်မြင်ကြောင်း အတည်မပြုပါ။ Draft ကို မဖျက်ထားပါ။');
     const container=type==='in'?'inLines':type==='out'?'outLines':'transferLines';
     $(container).innerHTML='';delete db.drafts[type];saveDraftStore();
-    await refreshData();
+    const refreshed=await refreshAfterCommit();
     const target=type==='in'?'inReview':type==='out'?'outReview':'transferReview';
-    $(target).innerHTML='<div class="notice good">Server မှ စာရင်းသိမ်းဆည်းမှု အောင်မြင်ကြောင်း အတည်ပြုပြီးပါပြီ။ '+lines.length+' လိုင်း</div><button class="secondary" id="done'+type+'">ပြီးပါပြီ</button>';
+    const refreshNotice=refreshed?'':'<div class="notice">စာရင်းကို Server မှ သိမ်းပြီးပါပြီ။ လက်ရှိ Data ကို ပြန်ရယူမရသေးပါ။ Internet ပြန်ကောင်းချိန် Refresh လုပ်ပါ။</div>';
+    $(target).innerHTML='<div class="notice good">Server မှ စာရင်းသိမ်းဆည်းမှု အောင်မြင်ကြောင်း အတည်ပြုပြီးပါပြီ။ '+lines.length+' လိုင်း</div>'+refreshNotice+'<button class="secondary" id="done'+type+'">ပြီးပါပြီ</button>';
     $('done'+type).onclick=()=>$(target).innerHTML='';
-    toast(result.duplicate?'ဒီလုပ်ဆောင်ချက်ကို ယခင်က သိမ်းပြီးသားဖြစ်ပါသည်။':'Confirm အောင်မြင်ပါသည်။');
+    toast(result.duplicate?'ဒီလုပ်ဆောင်ချက်ကို ယခင်က သိမ်းပြီးသားဖြစ်ပါသည်။':(refreshed?'Confirm အောင်မြင်ပါသည်။':'စာရင်းသိမ်းပြီးပါပြီ။ Data ပြန်ရယူရန် Internet စစ်ဆေးပါ။'));
   }catch(e){fail(e);button.disabled=false;button.textContent='Confirm & Save';}
 }
 function clearDraft(type){
@@ -401,7 +408,9 @@ $('confirmAdjustment').onclick=async()=>{
     catch(rpcError){throw rpcError;}
     if(!result?.success)throw new Error('Server အတည်ပြုချက် မရရှိပါ။');
     localStorage.removeItem('amt_adjust_pending_v1');$('adjustQty').value='';$('adjustReason').value='';
-    await refreshData();renderBalance();toast('Adjustment သိမ်းပြီးပါပြီ။');
+    const refreshed=await refreshAfterCommit();
+    renderBalance();
+    toast(refreshed?'Adjustment သိမ်းပြီးပါပြီ။':'Adjustment ကို Server မှ သိမ်းပြီးပါပြီ။ Data ပြန်ရယူရန် Internet စစ်ဆေးပါ။');
   }catch(e){fail(e);}finally{button.disabled=false;}
 };
 
