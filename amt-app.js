@@ -151,7 +151,7 @@ $('globalSearch').oninput=()=>{
   const q=$('globalSearch').value.trim().toLowerCase(),box=$('globalResults');
   if(!q){box.classList.add('hidden');return;}
   const ps=activeProducts().filter(p=>p.name.toLowerCase().includes(q)); box.classList.remove('hidden');
-  box.innerHTML=ps.length?'<div class="muted">ရှာဖွေမှုရလဒ် ('+ps.length+')</div>'+ps.map(p=>'<div class="result"><div class="resultTitle">'+esc(p.name)+'</div><div class="sub">'+esc(catName(p.categoryId))+'</div><div class="balanceGrid">'+db.warehouses.map(w=>'<div class="balanceCell">'+esc(w.name)+'<b>'+activeUnits(p.id).map(u=>balance(p.id,u.id,w.id)+' '+esc(u.name)).join('<br>')+'</b></div>').join('')+'</div></div>').join(''):'<div class="empty">မတွေ့ပါ။</div>';
+  box.innerHTML=ps.length?'<div class="muted">ရှာဖွေမှုရလဒ် ('+ps.length+')</div>'+ps.map(p=>'<div class="result"><div class="resultTitle">'+esc(p.name)+'</div><div class="sub">'+esc(catName(p.categoryId))+'</div><div style="color:var(--yellow);font-weight:800;font-size:18px;margin:8px 0">ရောင်းဈေး · '+esc(priceText(p))+'</div><div class="balanceGrid">'+db.warehouses.map(w=>'<div class="balanceCell">'+esc(w.name)+'<b>'+activeUnits(p.id).map(u=>balance(p.id,u.id,w.id)+' '+esc(u.name)).join('<br>')+'</b></div>').join('')+'</div></div>').join(''):'<div class="empty">မတွေ့ပါ။</div>';
 };
 
 function renderProducts(){
