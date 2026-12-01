@@ -95,16 +95,48 @@ function renderCategoryProducts(){
   const q=$('warehouseSearch').value.trim().toLowerCase();
   const ps=activeProducts().filter(p=>p.categoryId===currentCat&&productInWarehouse(p,currentWh)&&p.name.toLowerCase().includes(q));
   $('categoryProducts').innerHTML='<div class="btnrow"><button class="secondary small" id="backCats">‹ Category များ</button></div><h3>'+esc(catName(currentCat))+'</h3>'+
-    (ps.map(p=>'<div class="listItem"><div class="main"><strong>'+esc(p.name)+'</strong><div class="sub">'+activeUnits(p.id).map(u=>esc(u.name)+': '+balance(p.id,u.id,currentWh)).join(' · ')+'</div></div><button class="secondary small" data-detail="'+p.id+'">အသေးစိတ်</button></div>').join('')||'<div class="empty">လက်ကျန်ရှိသော ပစ္စည်းမရှိပါ။</div>');
+    (ps.map(p=>'<div class="listItem"><div class="main"><strong>'+esc(p.name)+'</strong><div class="sub" style="color:var(--yellow);font-weight:700">'+priceText(p)+'</div></div><button class="secondary small" data-detail="'+p.id+'">အသေးစိတ်</button></div>').join('')||'<div class="empty">ပစ္စည်းမရှိပါ။</div>');
   $('backCats').onclick=()=>{$('categoryProducts').classList.add('hidden');$('warehouseCategories').classList.remove('hidden');};
   document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>showProductDetail(b.dataset.detail));
+}
+function priceText(p){ return p.sellingPrice===null?'ဈေးနှုန်း မသတ်မှတ်ရသေး':Number(p.sellingPrice).toLocaleString('en-US')+' ကျပ်'; }
+function yangonDate(value, withTime=false){
+  if(!value)return '—';
+  const d=new Date(value);
+  const opts=withTime
+    ? {timeZone:'Asia/Yangon',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}
+    : {timeZone:'Asia/Yangon',day:'2-digit',month:'2-digit',year:'numeric'};
+  return new Intl.DateTimeFormat('en-GB',opts).format(d);
 }
 function showProductDetail(id){
   const p=product(id); if(!p)return;
   $('warehouseProductDetail').classList.remove('hidden'); $('categoryProducts').classList.add('hidden');
-  $('warehouseProductDetail').innerHTML='<div class="btnrow"><button class="secondary small" id="backProducts">‹ Product များ</button></div><h3>'+esc(p.name)+'</h3><div class="sub">Category: '+esc(catName(p.categoryId))+'</div>'+
-    activeUnits(p.id).map(u=>'<div class="listItem"><div class="main"><strong>'+esc(u.name)+'</strong></div><b style="color:var(--yellow)">'+balance(p.id,u.id,currentWh)+'</b></div>').join('');
+  const history=(db.priceHistory||[]).filter(x=>x.product_id===p.id);
+  $('warehouseProductDetail').innerHTML=
+    '<div class="btnrow"><button class="secondary small" id="backProducts">‹ Product များ</button></div>'+
+    '<h3>'+esc(p.name)+'</h3>'+
+    '<div class="sub">ရောင်းဈေး</div><div style="font-size:24px;font-weight:800;color:var(--yellow);margin:6px 0 10px">'+esc(priceText(p))+'</div>'+
+    '<button class="secondary small" id="editProductPrice">ရောင်းဈေး ပြင်ရန်</button>'+
+    '<div class="sectionTitle" style="margin-top:18px">လက်ကျန်အရေအတွက်</div>'+
+    activeUnits(p.id).map(u=>'<div class="listItem"><div class="main"><strong>'+esc(u.name)+'</strong></div><b style="color:var(--yellow)">'+balance(p.id,u.id,currentWh)+' '+esc(u.name)+'</b></div>').join('')+
+    '<div class="sectionTitle" style="margin-top:18px">Date</div><div class="sub">'+yangonDate(p.priceUpdatedAt||p.createdAt)+'</div>'+
+    '<div class="sectionTitle" style="margin-top:18px">မှတ်ချက် / ဖော်ပြချက်</div>'+
+    '<textarea id="productNotes" rows="4" placeholder="ကိုယ်ကြိုက်တဲ့ မှတ်ချက်ကို ရေးနိုင်ပါတယ်">'+esc(p.notes||'')+'</textarea>'+
+    '<div class="btnrow"><button id="saveProductNotes">မှတ်ချက် သိမ်းမည်</button></div>'+
+    '<div class="btnrow"><button class="secondary small" id="togglePriceHistory">Price History ကြည့်ရန် ('+history.length+')</button></div>'+
+    '<div id="productPriceHistory" class="hidden">'+(history.map(h=>'<div class="listItem"><div class="main"><strong>'+Number(h.new_price).toLocaleString('en-US')+' ကျပ်</strong><div class="sub">'+yangonDate(h.changed_at,true)+'</div></div></div>').join('')||'<div class="sub">ဈေးနှုန်းပြောင်းလဲမှု မရှိသေးပါ။</div>')+'</div>';
   $('backProducts').onclick=()=>{$('warehouseProductDetail').classList.add('hidden');$('categoryProducts').classList.remove('hidden');};
+  $('editProductPrice').onclick=async()=>{
+    const raw=prompt('ရောင်းဈေးအသစ် (ကျပ်) ထည့်ပါ',p.sellingPrice===null?'':String(p.sellingPrice));
+    if(raw===null)return;
+    const value=raw.trim()===''?null:Number(raw.replace(/,/g,''));
+    if(value!==null&&(!Number.isFinite(value)||value<0))return toast('ရောင်းဈေး မှန်ကန်စွာ ထည့်ပါ');
+    try{await AMT_API.saveProductDetails(p.id,value,p.notes||'');await refreshData();showProductDetail(p.id);toast('ရောင်းဈေး သိမ်းပြီးပါပြီ');}catch(e){fail(e);}
+  };
+  $('saveProductNotes').onclick=async()=>{
+    try{await AMT_API.saveProductDetails(p.id,p.sellingPrice,$('productNotes').value);await refreshData();showProductDetail(p.id);toast('မှတ်ချက် သိမ်းပြီးပါပြီ');}catch(e){fail(e);}
+  };
+  $('togglePriceHistory').onclick=()=> $('productPriceHistory').classList.toggle('hidden');
 }
 $('warehouseSearch').oninput=()=>{
   if(!$('categoryProducts').classList.contains('hidden'))return renderCategoryProducts();
