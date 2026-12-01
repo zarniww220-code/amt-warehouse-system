@@ -25,13 +25,14 @@
   }
 
   async function loadMasterData() {
-    const [warehouses, categories, products, units, balances, thresholds] = await Promise.all([
+    const [warehouses, categories, products, units, balances, thresholds, priceHistory] = await Promise.all([
       client.from('warehouses').select('id,name').order('name'),
       client.from('categories').select('id,name,sort_order,is_archived').order('sort_order').order('name'),
-      client.from('products').select('id,name,company,category_id,is_archived').order('name'),
+      client.from('products').select('id,name,company,category_id,is_archived,created_at,selling_price,price_updated_at,notes').order('name'),
       client.from('product_units').select('id,product_id,unit_name,is_archived').order('unit_name'),
       client.from('stock_balances').select('product_id,warehouse_id,unit_id,quantity'),
-      client.from('low_stock_settings').select('product_id,warehouse_id,unit_id,threshold')
+      client.from('low_stock_settings').select('product_id,warehouse_id,unit_id,threshold'),
+      client.from('product_price_history').select('id,product_id,old_price,new_price,changed_at').order('changed_at',{ascending:false})
     ]);
 
     const wh = assertOk(warehouses, 'Warehouse ဖတ်မရပါ');
@@ -40,6 +41,7 @@
     const us = assertOk(units, 'Unit ဖတ်မရပါ');
     const bs = assertOk(balances, 'Stock Balance ဖတ်မရပါ');
     const ls = assertOk(thresholds, 'Low Stock Settings ဖတ်မရပါ');
+    const ph = assertOk(priceHistory, 'Price History ဖတ်မရပါ');
 
     return {
       warehouses: wh,
@@ -50,6 +52,10 @@
         company: p.company,
         categoryId: p.category_id,
         archived: p.is_archived,
+        createdAt: p.created_at,
+        sellingPrice: p.selling_price === null ? null : Number(p.selling_price),
+        priceUpdatedAt: p.price_updated_at,
+        notes: p.notes || '',
         units: us.filter(u => u.product_id === p.id).map(u => ({
           id: u.id,
           name: u.unit_name,
@@ -58,6 +64,7 @@
         }))
       })),
       balances: bs,
+      priceHistory: ph,
       thresholds: ls.map(x => ({
         productId: x.product_id,
         unitId: x.unit_id,
@@ -197,6 +204,17 @@
     );
   }
 
+  async function saveProductDetails(productId, sellingPrice, notes) {
+    return assertOk(
+      await client.rpc('save_product_details', {
+        p_product_id: productId,
+        p_selling_price: sellingPrice,
+        p_notes: notes || null
+      }),
+      'Product အသေးစိတ် သိမ်းမရပါ'
+    );
+  }
+
   async function archiveProduct(productId, archived) {
     return assertOk(
       await client.rpc('set_product_archived', {
@@ -249,6 +267,7 @@
     addProduct,
     addUnit,
     updateProduct,
+    saveProductDetails,
     archiveProduct,
     archiveUnit,
     saveThreshold
