@@ -125,12 +125,12 @@ function showProductDetail(id){
     '<button class="secondary small" id="editProductPrice">ရောင်းဈေး ပြင်ရန်</button>'+
     '<div class="sectionTitle" style="margin-top:18px">လက်ကျန်အရေအတွက်</div>'+
     activeUnits(p.id).map(u=>'<div class="listItem"><div class="main"><strong>'+esc(u.name)+'</strong></div><b style="color:var(--yellow)">'+balance(p.id,u.id,currentWh)+' '+esc(u.name)+'</b></div>').join('')+
-    '<div class="sectionTitle" style="margin-top:18px">Date</div><div class="sub">'+yangonDate(p.priceUpdatedAt||p.createdAt)+'</div>'+
+    '<div class="sectionTitle" style="margin-top:18px">Date / Time</div><div class="sub">'+yangonDate(p.priceUpdatedAt||p.createdAt,true)+'</div>'+
     '<div class="sectionTitle" style="margin-top:18px">မှတ်ချက် / ဖော်ပြချက်</div>'+
     '<textarea id="productNotes" rows="4" placeholder="ကိုယ်ကြိုက်တဲ့ မှတ်ချက်ကို ရေးနိုင်ပါတယ်">'+esc(p.notes||'')+'</textarea>'+
     '<div class="btnrow"><button id="saveProductNotes">မှတ်ချက် သိမ်းမည်</button></div>'+
     '<div class="btnrow"><button class="secondary small" id="togglePriceHistory">Price History ကြည့်ရန် ('+history.length+')</button></div>'+
-    '<div id="productPriceHistory" class="hidden">'+(history.map(h=>'<div class="listItem"><div class="main"><strong>'+Number(h.new_price).toLocaleString('en-US')+' ကျပ်</strong><div class="sub">'+yangonDate(h.changed_at,true)+'</div></div></div>').join('')||'<div class="sub">ဈေးနှုန်းပြောင်းလဲမှု မရှိသေးပါ။</div>')+'</div>';
+    '<div id="productPriceHistory" class="hidden">'+(history.map(h=>'<div class="listItem"><div class="main"><strong>'+(h.old_price===null?'စတင်သတ်မှတ်':Number(h.old_price).toLocaleString('en-US')+' ကျပ်')+' → '+Number(h.new_price).toLocaleString('en-US')+' ကျပ်</strong><div class="sub">'+yangonDate(h.changed_at,true)+'</div></div></div>').join('')||'<div class="sub">ဈေးနှုန်းပြောင်းလဲမှု မရှိသေးပါ။</div>')+'</div>';
   $('backProducts').onclick=()=>{$('warehouseProductDetail').classList.add('hidden');$('categoryProducts').classList.remove('hidden');};
   $('editProductPrice').onclick=async()=>{
     const raw=prompt('ရောင်းဈေးအသစ် (ကျပ်) ထည့်ပါ',p.sellingPrice===null?'':String(p.sellingPrice));
