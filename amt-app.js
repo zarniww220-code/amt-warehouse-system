@@ -163,7 +163,14 @@ $('globalSearch').oninput=()=>{
 function renderProducts(){
   const q=$('productManageSearch').value.trim().toLowerCase();
   const ps=db.products.filter(p=>p.name.toLowerCase().includes(q));
-  $('productManageList').innerHTML=ps.length?ps.map(p=>'<div class="listItem"><div class="main"><strong>'+esc(p.name)+(p.archived?' (Archived)':'')+'</strong><div class="sub">'+esc(catName(p.categoryId))+' · '+p.units.map(u=>esc(u.name)+(u.archived?' (Archived)':'')).join(', ')+'</div></div><div class="actions"><button class="secondary small" data-editp="'+p.id+'">ပြင်</button><button class="secondary small" data-unit="'+p.id+'">+ Unit</button><button class="'+(p.archived?'small':'danger small')+'" data-archivep="'+p.id+'">'+(p.archived?'Restore':'Archive')+'</button></div></div>').join(''):'<div class="empty">Product မရှိသေးပါ။</div>';
+  $('productManageList').innerHTML=ps.length?ps.map(p=>'<div class="listItem"><div class="main"><strong>'+esc(p.name)+(p.archived?' (Archived)':'')+'</strong><div class="sub">'+esc(catName(p.categoryId))+' · '+p.units.map(u=>esc(u.name)+(u.archived?' (Archived)':'')).join(', ')+'</div></div><div class="actions"><button class="secondary small" data-editp="'+p.id+'">ပြင်</button><button class="secondary small" data-unit="'+p.id+'">+ Unit</button><button class="'+(p.archived?'small':'danger small')+'" data-archivep="'+p.id+'">'+(p.archived?'Restore':'Archive')+'</button><button class="danger small" data-deletep="'+p.id+'">Delete</button></div></div>').join(''):'<div class="empty">Product မရှိသေးပါ။</div>';
+  document.querySelectorAll('[data-deletep]').forEach(b=>b.onclick=async()=>{
+    const p=product(b.dataset.deletep);if(!p)return;
+    if(!confirm('"'+p.name+'" ကို အပြီးဖျက်မှာ သေချာပါသလား?\\n\\nStock / History မှတ်တမ်းရှိပါက ဖျက်ခွင့်မပြုပါ။'))return;
+    b.disabled=true;
+    try{await AMT_API.deleteProduct(p.id);await refreshData();toast('Product ကို အပြီးဖျက်ပြီးပါပြီ');}
+    catch(e){fail(e);}finally{b.disabled=false;}
+  });
   document.querySelectorAll('[data-editp]').forEach(b=>b.onclick=()=>editProduct(b.dataset.editp));
   document.querySelectorAll('[data-unit]').forEach(b=>b.onclick=()=>addUnit(b.dataset.unit));
   document.querySelectorAll('[data-archivep]').forEach(b=>b.onclick=async()=>{

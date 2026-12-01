@@ -225,6 +225,13 @@
     );
   }
 
+  async function deleteProduct(productId) {
+    return assertOk(
+      await client.rpc('delete_product', { p_product_id: productId }),
+      'Product အပြီးဖျက်မရပါ'
+    );
+  }
+
   async function archiveUnit(unitId, archived) {
     return assertOk(
       await client.rpc('set_product_unit_archived', {
@@ -269,6 +276,7 @@
     updateProduct,
     saveProductDetails,
     archiveProduct,
+    deleteProduct,
     archiveUnit,
     saveThreshold
   });
