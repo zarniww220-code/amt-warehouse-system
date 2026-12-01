@@ -62,6 +62,21 @@ function showProduct(id){
  '<div class="sectionTitle">Date / Time</div><div class="sub">'+dateTime(p.price_updated_at||p.created_at)+'</div>'+
  '<div class="sectionTitle">မှတ်ချက် / ဖော်ပြချက်</div><div class="note">'+(p.notes?esc(p.notes):'မှတ်ချက်မရှိပါ။')+'</div>';
 }
+function renderCurrentView(){
+ if(selectedWarehouse){
+  if(selectedProduct)showProduct(selectedProduct);
+  else if(selectedCategory)renderProducts();
+  else renderCategories();
+ }
+ const q=$('globalSearch').value.trim().toLowerCase();if(q)searchAll(q);
+}
+async function refreshNow(){
+ const btn=$('refreshButton');if(btn)btn.disabled=true;
+ if(btn)btn.textContent='ရယူနေသည်…';
+ try{await loadData();renderCurrentView();}
+ catch(e){console.error(e);setStatus(false,'Refresh မအောင်မြင်ပါ · '+e.message);}
+ finally{if(btn){btn.disabled=false;btn.textContent='ပြန်ရယူရန် ↻';}}
+}
 function searchAll(q){
  const box=$('searchResults');if(!q){box.classList.add('hidden');box.innerHTML='';return;}
  const rows=data.products.filter(p=>!p.is_archived&&p.name.toLowerCase().includes(q));
@@ -70,6 +85,8 @@ function searchAll(q){
  (rows.map(p=>'<div class="result"><strong>'+esc(p.name)+'</strong><div class="sub">'+esc(data.categories.find(c=>c.id===p.category_id)?.name||'')+'</div><div class="price">'+esc(price(p))+'</div>'+
  data.warehouses.map(w=>{const us=activeUnits(p.id).filter(u=>balance(p.id,u.id,w.id)!==null);return us.length?'<div class="resultWh">'+esc(w.name)+' · '+us.map(u=>esc(u.unit_name)+' '+Number(balance(p.id,u.id,w.id)).toLocaleString('en-US')).join(' / ')+'</div>':'';}).join('')+'</div>').join('')||'<div class="empty">မတွေ့ပါ။</div>');
 }
+$('refreshButton').addEventListener('click',refreshNow);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshNow();});
 document.addEventListener('click',e=>{
  const wh=e.target.closest('[data-open-wh]');if(wh)return showWarehouse(wh.dataset.openWh);
  const cat=e.target.closest('[data-open-cat]');if(cat)return showCategory(cat.dataset.openCat);
