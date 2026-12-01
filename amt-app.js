@@ -5,8 +5,14 @@ const $ = id => document.getElementById(id);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DRAFT_KEY = 'amt_warehouse_drafts_v2';
 const today = () => {
-  const d = new Date();
-  return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Yangon',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(new Date());
+  const get = type => parts.find(x => x.type === type)?.value || '';
+  return get('year')+'-'+get('month')+'-'+get('day');
 };
 let db = {warehouses:[],categories:[],products:[],balances:[],thresholds:[],drafts:loadDrafts()};
 let currentWh = null, currentCat = null, inMode = 'supplier', histFilter = 'all';
