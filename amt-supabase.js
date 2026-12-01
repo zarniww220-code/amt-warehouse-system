@@ -93,6 +93,22 @@
     }), 'Stock သိမ်းမရပါ');
   }
 
+  async function stockInOutWithDetails({ operation_id, warehouse_id, items, supplier_name, transaction_date, notes }) {
+    return assertOk(await client.rpc('record_stock_in_out_with_details', {
+      p_operation_id: operation_id,
+      p_operation_type: 'STOCK_IN',
+      p_warehouse_id: warehouse_id,
+      p_items: items.map(x => ({
+        product_id: x.product_id,
+        unit_id: x.unit_id,
+        quantity: x.quantity
+      })),
+      p_supplier_name: supplier_name || null,
+      p_transaction_date: transaction_date,
+      p_notes: notes || null
+    }), 'Stock In အသေးစိတ်နှင့်အတူ သိမ်းမရပါ');
+  }
+
   async function openingStock({ operation_id, items }) {
     return assertOk(await client.rpc('record_opening_stock', {
       p_operation_id: operation_id,
@@ -138,13 +154,20 @@
     limit = 500,
     offset = 0
   } = {}) {
-    return assertOk(await client.rpc('get_stock_history', {
+    const rows = assertOk(await client.rpc('get_stock_history', {
       p_product_id: product_id,
       p_warehouse_id: warehouse_id,
       p_operation_type: operation_type,
       p_limit: limit,
       p_offset: offset
     }), 'History ဖတ်မရပါ');
+    const ids = [...new Set(rows.map(x => x.record_id).filter(Boolean))];
+    if (!ids.length) return rows;
+    const metadata = assertOk(await client.from('stock_records')
+      .select('id,supplier_name,transaction_date,notes')
+      .in('id', ids), 'Stock In အသေးစိတ်ဖတ်မရပါ');
+    const byId = new Map(metadata.map(x => [x.id, x]));
+    return rows.map(x => ({ ...x, ...(byId.get(x.record_id) || {}) }));
   }
 
   async function lowStock() {
@@ -264,6 +287,7 @@
     loadMasterData,
     refreshBalances,
     stockInOut,
+    stockInOutWithDetails,
     openingStock,
     transfer,
     correctStock,
