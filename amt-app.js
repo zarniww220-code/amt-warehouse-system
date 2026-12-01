@@ -307,8 +307,9 @@ function review(type){
   const target=type==='in'?'inReview':type==='out'?'outReview':'transferReview';
   const title=type==='in'?(inMode==='opening'?'Opening Stock':'Supplier Stock In'):type==='out'?'Stock Out':'Stock Transfer';
   const place=type==='transfer'?esc(whName(from))+' → '+esc(whName(to)):esc(whName(warehouse));
-  $(target).innerHTML='<div class="card"><h3>Confirm မလုပ်မီ စစ်ဆေးရန်</h3><div class="sub">'+title+' · '+place+'</div>'+
-    (type==='in'&&inMode==='supplier'?'<div class="notice">သတိပြုရန် - Supplier၊ Date နှင့် Notes များကို လက်ရှိ Database မှတ်တမ်းတွင် မသိမ်းနိုင်သေးပါ။ ပစ္စည်းအဝင်နှင့် Quantity ကိုသာ သိမ်းပါမည်။</div>':'')+
+  const inDetails=type==='in'&&inMode==='supplier'?'<div class="notice">Stock In Date: '+esc(db.drafts.in?.date||$('inDate').value)+' · Supplier: '+esc(db.drafts.in?.supplier||'—')+(db.drafts.in?.notes?' · Notes: '+esc(db.drafts.in.notes):'')+'</div>':'';
+  $(target).innerHTML='<div class="card"><h3>Confirm မလုပ်မီ စစ်ဆေးရန်</h3><div class="sub">'+title+' · '+place+'</div>'+inDetails+
+
     lines.map(l=>'<div class="listItem"><div class="main"><strong>'+esc(product(l.productId).name)+'</strong><div class="sub">'+esc(unit(l.unitId).name)+'</div></div><b>'+l.qty+'</b></div>').join('')+
     '<div class="btnrow"><button id="confirm'+type+'">Confirm & Save</button><button class="secondary" id="cancel'+type+'">ပြန်ပြင်မည်</button></div></div>';
   $('cancel'+type).onclick=()=>$(target).innerHTML='';
@@ -324,7 +325,7 @@ async function confirmTransaction(type,lines,warehouse,from,to){
     let result;
     try{
       if(type==='in'&&inMode==='opening')result=await AMT_API.openingStock({operation_id,items:items.map(x=>({...x,warehouse_id:warehouse}))});
-      else if(type==='in')result=await AMT_API.stockInOut({operation_id,operation_type:'STOCK_IN',warehouse_id:warehouse,items});
+      else if(type==='in')result=await AMT_API.stockInOutWithDetails({operation_id,warehouse_id:warehouse,items,supplier_name:d.supplier||null,transaction_date:d.date||today(),notes:d.notes||null});
       else if(type==='out')result=await AMT_API.stockInOut({operation_id,operation_type:'STOCK_OUT',warehouse_id:warehouse,items});
       else result=await AMT_API.transfer({operation_id,from_warehouse_id:from,to_warehouse_id:to,items});
     }catch(rpcError){
@@ -427,7 +428,8 @@ async function renderHistory(){
     list.innerHTML=records.length?records.map(([id,items])=>{
       const r=items[0],name={STOCK_IN:'Stock In',STOCK_OUT:'Stock Out',OPENING_STOCK:'Opening Stock',TRANSFER:'Stock Transfer',CORRECTION:'Adjustment'}[r.operation_type]||r.operation_type;
       const place=r.operation_type==='TRANSFER'?esc(r.from_warehouse_name)+' → '+esc(r.to_warehouse_name):esc(r.warehouse_name||'—');
-      return '<div class="listItem"><div class="main"><strong>'+name+'</strong><div class="sub">'+yangonDate(r.recorded_at,true)+' · '+place+' · '+items.length+' lines</div></div><button class="secondary small" data-hdetail="'+id+'">အသေးစိတ်</button></div>';
+      const stockMeta=r.operation_type==='STOCK_IN'?(r.supplier_name?' · '+esc(r.supplier_name):'')+(r.transaction_date?' · '+esc(r.transaction_date):''):'';
+      return '<div class="listItem"><div class="main"><strong>'+name+'</strong><div class="sub">'+yangonDate(r.recorded_at,true)+' · '+place+' · '+items.length+' lines'+stockMeta+'</div></div><button class="secondary small" data-hdetail="'+id+'">အသေးစိတ်</button></div>';
     }).join(''):'<div class="empty">မှတ်တမ်းမရှိပါ။</div>';
     document.querySelectorAll('[data-hdetail]').forEach(b=>b.onclick=()=>showHistoryDetail(b.dataset.hdetail,groups));
   }catch(e){list.innerHTML='<div class="empty">History ဖတ်မရပါ။ '+esc(e.message)+'</div>';}
@@ -437,7 +439,8 @@ function showHistoryDetail(id,groups){
   const details=items.map(x=>'<div class="listItem"><div class="main"><strong>'+esc(x.product_name)+'</strong><div class="sub">'+esc(x.unit_name)+' · '+
     (x.operation_type==='TRANSFER'?'From '+x.source_before_quantity+' → '+x.source_after_quantity+' / To '+x.destination_before_quantity+' → '+x.destination_after_quantity:'Before '+x.before_quantity+' → After '+x.after_quantity)+
     (x.correction_reason?' · '+esc(x.correction_reason):'')+'</div></div><b>'+x.quantity+'</b></div>').join('');
-  const d=document.createElement('div');d.innerHTML='<div class="card"><h3>Transaction Details</h3><div class="sub">'+yangonDate(r.recorded_at,true)+'</div>'+details+'<button class="secondary" id="closeDetail">ပိတ်မည်</button></div>';
+  const meta=r.operation_type==='STOCK_IN'?'<div class="notice">Stock In Date: '+esc(r.transaction_date||'—')+' · Supplier: '+esc(r.supplier_name||'—')+(r.notes?'<br>Notes: '+esc(r.notes):'')+'</div>':'';
+  const d=document.createElement('div');d.innerHTML='<div class="card"><h3>Transaction Details</h3><div class="sub">'+yangonDate(r.recorded_at,true)+'</div>'+meta+details+'<button class="secondary" id="closeDetail">ပိတ်မည်</button></div>';
   $('historyList').prepend(d);$('closeDetail').onclick=()=>d.remove();
 }
 $('lowTabs').onclick=e=>{
