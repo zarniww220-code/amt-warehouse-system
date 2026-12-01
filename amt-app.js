@@ -33,7 +33,7 @@ function preserveSelect(id, html){ const el=$(id), old=el.value; el.innerHTML=ht
 async function refreshData(){
   const data=await AMT_API.loadMasterData();
   db.warehouses=data.warehouses; db.categories=data.categories; db.products=data.products;
-  db.balances=data.balances; db.thresholds=data.thresholds;
+  db.balances=data.balances; db.priceHistory=data.priceHistory||[]; db.thresholds=data.thresholds;
   initSelects(); renderHome();
   if($('products').classList.contains('active'))renderProducts();
   if($('balance').classList.contains('active'))renderBalance();
