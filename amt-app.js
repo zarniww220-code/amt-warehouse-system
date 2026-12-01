@@ -205,6 +205,8 @@ function restoreDraft(type){
       el.querySelector('.lineUnit').value=l.unitId;el.querySelector('.lineQty').value=l.qty;
     }
     if(!d.operationId)draftId(d);
+    // Persist the restored unit and quantity values after change handlers have run.
+    saveDraft(type);
   }else{if(type==='in')$('inDate').value=today();addLine(container,type);saveDraft(type);}
 }
 ['in','out','transfer'].forEach(type=>{
@@ -259,7 +261,6 @@ async function confirmTransaction(type,lines,warehouse,from,to){
   try{
     const d=db.drafts[type]||{};const operation_id=draftId(d);
     const items=lines.map(l=>({product_id:l.productId,unit_id:l.unitId,quantity:l.qty}));
-    const expected=type==='in'?(inMode==='opening'?'OPENING_STOCK':'STOCK_IN'):type==='out'?'STOCK_OUT':'TRANSFER';
     let result;
     try{
       if(type==='in'&&inMode==='opening')result=await AMT_API.openingStock({operation_id,items:items.map(x=>({...x,warehouse_id:warehouse}))});
