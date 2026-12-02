@@ -424,8 +424,8 @@ $('historyTabs').onclick=e=>{
   const b=e.target.closest('button[data-filter]');if(!b)return;histFilter=b.dataset.filter;
   document.querySelectorAll('#historyTabs button').forEach(x=>x.classList.toggle('active',x===b));renderHistory();
 };
-['historyFrom','historyTo','historyWh','historySearch'].forEach(id=>$(id).oninput=renderHistory);
-$('applyHistory').onclick=renderHistory;
+['historyFrom','historyTo','historyWh','historySearch'].forEach(id=>$(id).oninput=()=>renderHistory());
+$('applyHistory').onclick=()=>renderHistory();
 const opMap={out:'STOCK_OUT',transfer:'TRANSFER',adjust:'CORRECTION'};
 let historyRows = [];
 let historyOffset = 0;
@@ -440,6 +440,7 @@ async function renderHistory(append = false){
     historyOffset=0;
     historyLoadingMore=false;
     list.innerHTML='<div class="empty">မှတ်တမ်း ရယူနေပါသည်…</div>';
+    more.classList.add('hidden');
   }else{
     if(historyLoadingMore)return;
     historyLoadingMore=true;
@@ -487,6 +488,34 @@ async function renderHistory(append = false){
   }
 }
 $('historyMore').onclick=()=>renderHistory(true);
+
+function showHistoryDetail(id,groups){
+  const items=groups.get(id)||[];if(!items.length)return;const r=items[0];
+  const details=items.map(x=>'<div class="listItem"><div class="main"><strong>'+esc(x.product_name)+'</strong><div class="sub">'+esc(x.unit_name)+' · '+
+    (x.operation_type==='TRANSFER'?'From '+x.source_before_quantity+' → '+x.source_after_quantity+' / To '+x.destination_before_quantity+' → '+x.destination_after_quantity:'Before '+x.before_quantity+' → After '+x.after_quantity)+
+    (x.correction_reason?' · '+esc(x.correction_reason):'')+'</div></div><b>'+x.quantity+'</b></div>').join('');
+  const meta=r.operation_type==='STOCK_IN'?'<div class="notice">Stock In Date: '+esc(r.transaction_date||'—')+' · Supplier: '+esc(r.supplier_name||'—')+(r.notes?'<br>Notes: '+esc(r.notes):'')+'</div>':'';
+  const d=document.createElement('div');d.innerHTML='<div class="card"><h3>Transaction Details</h3><div class="sub">'+yangonDate(r.recorded_at,true)+'</div>'+meta+details+'<button class="secondary" id="closeDetail">ပိတ်မည်</button></div>';
+  $('historyList').prepend(d);$('closeDetail').onclick=()=>d.remove();
+}
+$('lowTabs').onclick=e=>{
+  const b=e.target.closest('button[data-low]');if(!b)return;
+  document.querySelectorAll('#lowTabs button').forEach(x=>x.classList.toggle('active',x===b));
+  $('lowAlerts').classList.toggle('hidden',b.dataset.low!=='alerts');
+  $('lowSettings').classList.toggle('hidden',b.dataset.low!=='settings');renderLow();
+};
+$('saveLowSetting').onclick=async()=>{
+  const [pid,unitId]=($('lowProduct').value||'|').split('|'),wid=$('lowWh').value,n=Number($('lowQty').value);
+  if(!pid||!unitId||!wid||!Number.isFinite(n)||n<0)return toast('အချက်အလက်ပြည့်စုံစွာဖြည့်ပါ');
+  try{await AMT_API.saveThreshold({product_id:pid,warehouse_id:wid,unit_id:unitId,threshold:n});await refreshData();renderLow();toast('Threshold သိမ်းပြီးပါပြီ');}catch(e){fail(e);}
+};
+async function renderLow(){
+  try{
+    const alerts=await AMT_API.lowStock();
+    $('lowAlerts').innerHTML=alerts.length?alerts.map(x=>'<div class="listItem"><div class="main"><strong>'+esc(x.product_name)+'</strong><div class="sub">'+esc(x.unit_name)+' · '+esc(x.warehouse_name)+'</div></div><div style="text-align:right"><b class="bad">'+x.current_quantity+'</b><div class="sub">Threshold '+x.alert_threshold+'</div></div></div>').join(''):'<div class="empty">Low Stock Alert မရှိပါ။</div>';
+    $('lowSettingsList').innerHTML=db.thresholds.map(x=>'<div class="listItem"><div class="main"><strong>'+esc(product(x.productId)?.name||'')+' — '+esc(unit(x.unitId)?.name||'')+'</strong><div class="sub">'+esc(whName(x.warehouseId))+' · Threshold '+x.qty+'</div></div></div>').join('')||'<div class="empty">Threshold မသတ်မှတ်ရသေးပါ။</div>';
+  }catch(e){$('lowAlerts').innerHTML='<div class="empty">Low Stock ဖတ်မရပါ။ '+esc(e.message)+'</div>';}
+}
 
 // Drafts are temporary on this phone. Confirmed stock data always comes from Supabase.
 window.addEventListener('pagehide',()=>{
