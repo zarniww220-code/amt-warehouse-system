@@ -427,18 +427,45 @@ $('historyTabs').onclick=e=>{
 ['historyFrom','historyTo','historyWh','historySearch'].forEach(id=>$(id).oninput=renderHistory);
 $('applyHistory').onclick=renderHistory;
 const opMap={out:'STOCK_OUT',transfer:'TRANSFER',adjust:'CORRECTION'};
-async function renderHistory(){
-  const list=$('historyList');list.innerHTML='<div class="empty">မှတ်တမ်း ရယူနေပါသည်…</div>';
+let historyRows = [];
+let historyOffset = 0;
+let historyRequestToken = 0;
+let historyLoadingMore = false;
+
+async function renderHistory(append = false){
+  const list=$('historyList'),more=$('historyMore');
+  if(!append){
+    historyRequestToken++;
+    historyRows=[];
+    historyOffset=0;
+    historyLoadingMore=false;
+    list.innerHTML='<div class="empty">မှတ်တမ်း ရယူနေပါသည်…</div>';
+  }else{
+    if(historyLoadingMore)return;
+    historyLoadingMore=true;
+  }
+  const token=historyRequestToken;
+  more.disabled=true;
+  if(append)more.textContent='ရယူနေပါသည်…';
   try{
     const wid=$('historyWh').value||null,op=opMap[histFilter]||null;
-    const rows=await AMT_API.history({warehouse_id:wid,operation_type:op,limit:500,offset:0});
+    const rows=await AMT_API.history({warehouse_id:wid,operation_type:op,limit:500,offset:historyOffset});
+    if(token!==historyRequestToken)return;
+    historyRows=append?historyRows.concat(rows):rows;
+    historyOffset+=rows.length;
     const q=$('historySearch').value.trim().toLowerCase(),from=$('historyFrom').value,to=$('historyTo').value;
-    const filtered=rows.filter(r=>{
-      const day=yangonDateKey(r.recorded_at);
+    const filtered=historyRows.filter(r=>{
+      const day=r.operation_type==='STOCK_IN'&&r.transaction_date
+        ?String(r.transaction_date).slice(0,10)
+        :yangonDateKey(r.recorded_at);
       const kind=histFilter!=='in'||r.operation_type==='STOCK_IN'||r.operation_type==='OPENING_STOCK';
       return kind&&(!from||day>=from)&&(!to||day<=to)&&(!q||String(r.product_name||'').toLowerCase().includes(q));
     });
-    const groups=new Map();for(const r of filtered){if(!groups.has(r.record_id))groups.set(r.record_id,[]);groups.get(r.record_id).push(r);}
+    const groups=new Map();
+    for(const r of filtered){
+      if(!groups.has(r.record_id))groups.set(r.record_id,[]);
+      groups.get(r.record_id).push(r);
+    }
     const records=[...groups.entries()];
     list.innerHTML=records.length?records.map(([id,items])=>{
       const r=items[0],name={STOCK_IN:'Stock In',STOCK_OUT:'Stock Out',OPENING_STOCK:'Opening Stock',TRANSFER:'Stock Transfer',CORRECTION:'Adjustment'}[r.operation_type]||r.operation_type;
@@ -447,35 +474,19 @@ async function renderHistory(){
       return '<div class="listItem"><div class="main"><strong>'+name+'</strong><div class="sub">'+yangonDate(r.recorded_at,true)+' · '+place+' · '+items.length+' lines'+stockMeta+'</div></div><button class="secondary small" data-hdetail="'+id+'">အသေးစိတ်</button></div>';
     }).join(''):'<div class="empty">မှတ်တမ်းမရှိပါ။</div>';
     document.querySelectorAll('[data-hdetail]').forEach(b=>b.onclick=()=>showHistoryDetail(b.dataset.hdetail,groups));
-  }catch(e){list.innerHTML='<div class="empty">History ဖတ်မရပါ။ '+esc(e.message)+'</div>';}
+    more.classList.toggle('hidden',rows.length<500);
+    more.textContent='နောက်ထပ်မှတ်တမ်းများ ကြည့်ရန်';
+  }catch(e){
+    if(token===historyRequestToken)list.innerHTML='<div class="empty">History ဖတ်မရပါ။ '+esc(e.message)+'</div>';
+  }finally{
+    if(token===historyRequestToken){
+      historyLoadingMore=false;
+      more.disabled=false;
+      if(!more.classList.contains('hidden'))more.textContent='နောက်ထပ်မှတ်တမ်းများ ကြည့်ရန်';
+    }
+  }
 }
-function showHistoryDetail(id,groups){
-  const items=groups.get(id)||[];if(!items.length)return;const r=items[0];
-  const details=items.map(x=>'<div class="listItem"><div class="main"><strong>'+esc(x.product_name)+'</strong><div class="sub">'+esc(x.unit_name)+' · '+
-    (x.operation_type==='TRANSFER'?'From '+x.source_before_quantity+' → '+x.source_after_quantity+' / To '+x.destination_before_quantity+' → '+x.destination_after_quantity:'Before '+x.before_quantity+' → After '+x.after_quantity)+
-    (x.correction_reason?' · '+esc(x.correction_reason):'')+'</div></div><b>'+x.quantity+'</b></div>').join('');
-  const meta=r.operation_type==='STOCK_IN'?'<div class="notice">Stock In Date: '+esc(r.transaction_date||'—')+' · Supplier: '+esc(r.supplier_name||'—')+(r.notes?'<br>Notes: '+esc(r.notes):'')+'</div>':'';
-  const d=document.createElement('div');d.innerHTML='<div class="card"><h3>Transaction Details</h3><div class="sub">'+yangonDate(r.recorded_at,true)+'</div>'+meta+details+'<button class="secondary" id="closeDetail">ပိတ်မည်</button></div>';
-  $('historyList').prepend(d);$('closeDetail').onclick=()=>d.remove();
-}
-$('lowTabs').onclick=e=>{
-  const b=e.target.closest('button[data-low]');if(!b)return;
-  document.querySelectorAll('#lowTabs button').forEach(x=>x.classList.toggle('active',x===b));
-  $('lowAlerts').classList.toggle('hidden',b.dataset.low!=='alerts');
-  $('lowSettings').classList.toggle('hidden',b.dataset.low!=='settings');renderLow();
-};
-$('saveLowSetting').onclick=async()=>{
-  const [pid,unitId]=($('lowProduct').value||'|').split('|'),wid=$('lowWh').value,n=Number($('lowQty').value);
-  if(!pid||!unitId||!wid||!Number.isFinite(n)||n<0)return toast('အချက်အလက်ပြည့်စုံစွာဖြည့်ပါ');
-  try{await AMT_API.saveThreshold({product_id:pid,warehouse_id:wid,unit_id:unitId,threshold:n});await refreshData();renderLow();toast('Threshold သိမ်းပြီးပါပြီ');}catch(e){fail(e);}
-};
-async function renderLow(){
-  try{
-    const alerts=await AMT_API.lowStock();
-    $('lowAlerts').innerHTML=alerts.length?alerts.map(x=>'<div class="listItem"><div class="main"><strong>'+esc(x.product_name)+'</strong><div class="sub">'+esc(x.unit_name)+' · '+esc(x.warehouse_name)+'</div></div><div style="text-align:right"><b class="bad">'+x.current_quantity+'</b><div class="sub">Threshold '+x.alert_threshold+'</div></div></div>').join(''):'<div class="empty">Low Stock Alert မရှိပါ။</div>';
-    $('lowSettingsList').innerHTML=db.thresholds.map(x=>'<div class="listItem"><div class="main"><strong>'+esc(product(x.productId)?.name||'')+' — '+esc(unit(x.unitId)?.name||'')+'</strong><div class="sub">'+esc(whName(x.warehouseId))+' · Threshold '+x.qty+'</div></div></div>').join('')||'<div class="empty">Threshold မသတ်မှတ်ရသေးပါ။</div>';
-  }catch(e){$('lowAlerts').innerHTML='<div class="empty">Low Stock ဖတ်မရပါ။ '+esc(e.message)+'</div>';}
-}
+$('historyMore').onclick=()=>renderHistory(true);
 
 // Drafts are temporary on this phone. Confirmed stock data always comes from Supabase.
 window.addEventListener('pagehide',()=>{
