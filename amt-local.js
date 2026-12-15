@@ -7,7 +7,7 @@
  const now=()=>new Date().toISOString();
  const read=()=>{
   try{const x=JSON.parse(localStorage.getItem(KEY));if(x)return x;}catch(e){}
-  const x={warehouses:[1,2,3,4].map(n=>({id:'amt-'+n,name:'AMT '+n})),categories:[],products:[],balances:[],thresholds:[],priceHistory:[],records:[],operations:[]};
+  const x={warehouses:[1,2,3,4].map(n=>({id:'amt-'+n,name:'AMT '+n})),categories:[],products:[],balances:[],thresholds:[],priceHistory:[],records:[],operations:[],audit:[]};
   localStorage.setItem(KEY,JSON.stringify(x));return x;
  };
  let data=read();
@@ -144,6 +144,64 @@
    if(warehouse_id)rows=rows.filter(x=>x.warehouse_id===warehouse_id||x.to_warehouse_id===warehouse_id);
    if(operation_type)rows=rows.filter(x=>x.operation_type===operation_type);
    return clone(rows.slice(offset,offset+limit));
+  },
+  async editTransactionLine({record_id,product_id,unit_id,quantity}){
+   const snapshot=clone(data);
+   try{
+    const rows=data.records.filter(x=>x.record_id===record_id&&x.product_id===product_id&&x.unit_id===unit_id);
+    if(rows.length!==1)throw Error('ပြင်မည့် မှတ်တမ်းလိုင်းကို မတွေ့ပါ။');
+    const row=rows[0],type=row.operation_type,oldRow=clone(row);
+    const value=Number(quantity);
+    if(!Number.isFinite(value)||(type==='CORRECTION'?value<0:value<=0))throw Error('အရေအတွက် မှန်ကန်စွာ ထည့်ပါ။');
+    if(type==='CORRECTION')row.after_quantity=value;
+    else row.quantity=value;
+    const grouped=new Map();
+    for(const item of data.records){
+     if(!grouped.has(item.record_id))grouped.set(item.record_id,[]);
+     grouped.get(item.record_id).push(item);
+    }
+    const ordered=[...grouped.values()].sort((a,b)=>new Date(a[0].recorded_at)-new Date(b[0].recorded_at));
+    const balances=new Map();
+    const key=(pid,uid,wid)=>pid+'|'+uid+'|'+wid;
+    const get=(pid,uid,wid)=>Number(balances.get(key(pid,uid,wid))||0);
+    const set=(pid,uid,wid,n)=>balances.set(key(pid,uid,wid),Number(n));
+    for(const batch of ordered){
+     for(const item of batch){
+      const q=Number(item.quantity||0);
+      if(item.operation_type==='STOCK_IN'||item.operation_type==='OPENING_STOCK'){
+       const before=get(item.product_id,item.unit_id,item.warehouse_id),after=before+q;
+       item.before_quantity=before;item.after_quantity=after;set(item.product_id,item.unit_id,item.warehouse_id,after);
+      }else if(item.operation_type==='STOCK_OUT'){
+       const before=get(item.product_id,item.unit_id,item.warehouse_id),after=before-q;
+       if(after<0)throw Error('နောက်ပိုင်း ပစ္စည်းအထွက်စာရင်းကြောင့် ဒီပြင်ဆင်မှုကို လက်ခံပါက လက်ကျန်အနုတ်ဖြစ်သွားပါမည်။');
+       item.before_quantity=before;item.after_quantity=after;set(item.product_id,item.unit_id,item.warehouse_id,after);
+      }else if(item.operation_type==='TRANSFER'){
+       const from=item.warehouse_id,to=item.to_warehouse_id;
+       const sourceBefore=get(item.product_id,item.unit_id,from),destBefore=get(item.product_id,item.unit_id,to);
+       const sourceAfter=sourceBefore-q,destAfter=destBefore+q;
+       if(sourceAfter<0)throw Error('နောက်ပိုင်းစာရင်းများကြောင့် မူလဂိုဒေါင်လက်ကျန် အနုတ်ဖြစ်သွားပါမည်။');
+       item.source_before_quantity=sourceBefore;item.source_after_quantity=sourceAfter;
+       item.destination_before_quantity=destBefore;item.destination_after_quantity=destAfter;
+       item.before_quantity=sourceBefore;item.after_quantity=sourceAfter;
+       set(item.product_id,item.unit_id,from,sourceAfter);set(item.product_id,item.unit_id,to,destAfter);
+      }else if(item.operation_type==='CORRECTION'){
+       const before=get(item.product_id,item.unit_id,item.warehouse_id),after=Number(item.after_quantity);
+       if(!Number.isFinite(after)||after<0)throw Error('Adjustment လက်ကျန် မမှန်ကန်ပါ။');
+       item.before_quantity=before;item.quantity=Math.abs(after-before);
+       set(item.product_id,item.unit_id,item.warehouse_id,after);
+      }
+     }
+    }
+    const audit=data.audit||[];data.audit=audit;
+    audit.unshift({id:id(),record_id,operation_type:type,product_id,unit_id,changed_at:now(),before:oldRow,after:clone(row)});
+    data.balances=[...balances.entries()].map(([k,quantity])=>{
+     const [product_id,unit_id,warehouse_id]=k.split('|');
+     return {product_id,unit_id,warehouse_id,quantity};
+    });
+    const rec=data.records.find(x=>x.record_id===record_id);
+    if(rec){rec.edited_at=now();rec.edit_count=(rec.edit_count||0)+1;}
+    save();return {success:true};
+   }catch(error){data=snapshot;throw error;}
   },
   async lowStock(){
    return clone(data.thresholds.map(t=>{
