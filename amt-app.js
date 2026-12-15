@@ -499,10 +499,28 @@ function showHistoryDetail(id,groups){
   const items=groups.get(id)||[];if(!items.length)return;const r=items[0];
   const details=items.map(x=>'<div class="listItem"><div class="main"><strong>'+esc(x.product_name)+'</strong><div class="sub">'+esc(x.unit_name)+' · '+
     (x.operation_type==='TRANSFER'?'From '+x.source_before_quantity+' → '+x.source_after_quantity+' / To '+x.destination_before_quantity+' → '+x.destination_after_quantity:'Before '+x.before_quantity+' → After '+x.after_quantity)+
-    (x.correction_reason?' · '+esc(x.correction_reason):'')+'</div></div><b>'+x.quantity+'</b></div>').join('');
+    (x.correction_reason?' · '+esc(x.correction_reason):'')+'</div></div><div class="actions"><b>'+x.quantity+'</b><button class="secondary small" data-edit-history-line="'+esc(x.product_id)+'|'+esc(x.unit_id)+'">ပြင်ရန်</button></div></div>').join('');
   const meta=r.operation_type==='STOCK_IN'?'<div class="notice">Stock In Date: '+esc(r.transaction_date||'—')+' · Supplier: '+esc(r.supplier_name||'—')+(r.notes?'<br>Notes: '+esc(r.notes):'')+'</div>':'';
   const d=document.createElement('div');d.innerHTML='<div class="card"><h3>Transaction Details</h3><div class="sub">'+yangonDate(r.recorded_at,true)+'</div>'+meta+details+'<button class="secondary" id="closeDetail">ပိတ်မည်</button></div>';
-  $('historyList').prepend(d);$('closeDetail').onclick=()=>d.remove();
+  $('historyList').prepend(d);
+  d.querySelectorAll('[data-edit-history-line]').forEach(b=>b.onclick=async()=>{
+    const [pid,uid]=b.dataset.editHistoryLine.split('|');
+    const row=items.find(x=>x.product_id===pid&&x.unit_id===uid);if(!row)return;
+    const isAdjustment=row.operation_type==='CORRECTION';
+    const current=isAdjustment?row.after_quantity:row.quantity;
+    const raw=prompt(isAdjustment?'ပြင်ပြီးနောက် လက်ကျန်အသစ် ထည့်ပါ':'အရေအတွက်အသစ် ထည့်ပါ',String(current));
+    if(raw===null)return;
+    const value=Number(raw.trim());
+    if(!Number.isFinite(value)||(isAdjustment?value<0:value<=0))return toast('အရေအတွက် မှန်ကန်စွာ ထည့်ပါ');
+    if(value===current)return;
+    b.disabled=true;
+    try{
+      const result=await AMT_API.editTransactionLine({record_id:id,product_id:pid,unit_id:uid,quantity:value});
+      if(!result?.success)throw new Error('ပြင်ဆင်မှု အတည်မပြုနိုင်ပါ။');
+      await refreshData();await renderHistory();toast('မှတ်တမ်းပြင်ဆင်ပြီး လက်ကျန်များ ပြန်တွက်ပြီးပါပြီ။');
+    }catch(e){fail(e);b.disabled=false;}
+  });
+  $('closeDetail').onclick=()=>d.remove();
 }
 $('lowTabs').onclick=e=>{
   const b=e.target.closest('button[data-low]');if(!b)return;
