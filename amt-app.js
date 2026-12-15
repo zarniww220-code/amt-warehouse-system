@@ -111,7 +111,10 @@ function renderCategoryProducts(){
   $('backCats').onclick=()=>{$('categoryProducts').classList.add('hidden');$('warehouseCategories').classList.remove('hidden');};
   document.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>showProductDetail(b.dataset.detail));
 }
-function priceText(p){ return p.sellingPrice===null?'ဈေးနှုန်း မသတ်မှတ်ရသေး':Number(p.sellingPrice).toLocaleString('en-US')+' ကျပ်'; }
+function priceText(p){
+  const rows=(p.units||[]).filter(u=>!u.archived&&u.price!==null&&u.price!==undefined);
+  return rows.length?rows.map(u=>u.name+': '+Number(u.price).toLocaleString('en-US')+' ကျပ်').join(' · '):'ဈေးနှုန်း မသတ်မှတ်ရသေး';
+}
 function yangonDate(value, withTime=false){
   if(!value)return '—';
   const d=new Date(value);
