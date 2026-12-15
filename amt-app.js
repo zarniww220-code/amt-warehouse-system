@@ -398,15 +398,20 @@ $('newCategoryInline').onclick=async()=>{
 };
 $('newProductInline').onclick=async()=>{
   const n=prompt('Product အမည်');if(!n||!n.trim())return;
-  const cats=activeCats();if(!cats.length)return toast('အရင် Category ထည့်ပါ');
+  if(activeProducts().some(p=>p.name.toLowerCase()===n.trim().toLowerCase()))return toast('Product ရှိပြီးသားပါ။ ရှိပြီးသား Product ကို ရွေးပါ။');
+  const cats=activeCats();if(!cats.length)return toast('အရင် Category အသစ်ထည့်ပါ။');
   const c=prompt('Category အမည် (ရှိပြီးသား)',cats[0].name);if(c===null)return;
   const cat=cats.find(x=>x.name.toLowerCase()===c.trim().toLowerCase());if(!cat)return toast('Category မတွေ့ပါ');
   const u=prompt('Unit အမည်');if(!u||!u.trim())return;
+  const rawPrice=prompt('ဒီ Product/Unit ရဲ့ ရောင်းဈေး (ကျပ်)');if(rawPrice===null)return;
+  if(rawPrice.trim()===''||!Number.isFinite(Number(rawPrice))||Number(rawPrice)<0)return toast('ရောင်းဈေး မှန်ကန်စွာ ထည့်ပါ။');
   try{
     const p=await AMT_API.addProduct(n.trim(),cat.id);
     await AMT_API.addUnit(p.product_id,u.trim());await refreshData();
     const line=addLine('inLines','in');line.querySelector('.lineProduct').value=p.product_id;
-    line.querySelector('.lineProduct').dispatchEvent(new Event('change'));toast('Product အသစ်ထည့်ပြီးပါပြီ');
+    line.querySelector('.lineProduct').dispatchEvent(new Event('change'));
+    line.querySelector('.linePrice').value=Number(rawPrice);saveDraft('in');
+    toast('Product နှင့် Unit ထည့်ပြီးပါပြီ။ Quantity ဖြည့်ပြီး စာရင်းစစ်ဆေးပါ။');
   }catch(e){fail(e);await refreshData();}
 };
 
