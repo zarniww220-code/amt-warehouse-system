@@ -73,10 +73,7 @@
   async archiveProduct(productId,archived){
    const p=product(productId);if(!p)throw Error('Product မတွေ့ပါ');p.archived=!!archived;save();return {success:true};
   },
-  async deleteProduct(productId){
-   if(data.records.some(x=>x.product_id===productId)||data.balances.some(x=>x.product_id===productId))throw Error('Stock/History ရှိနေသောကြောင့် အပြီးဖျက်မရပါ။ Archive သုံးပါ။');
-   data.products=data.products.filter(x=>x.id!==productId);save();return {success:true};
-  },
+
   async archiveUnit(unitId,archived){
    const u=unit(unitId);if(!u)throw Error('Unit မတွေ့ပါ');u.archived=!!archived;save();return {success:true};
   },
