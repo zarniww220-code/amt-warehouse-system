@@ -237,7 +237,9 @@ function addLine(container,type){
   if(price)price.oninput=()=>saveDraft(type);
   if(supplier)supplier.oninput=()=>saveDraft(type);
   el.querySelector('.removeLine').onclick=()=>{el.remove();saveDraft(type);};
-  $(container).appendChild(el); return el;
+  $(container).appendChild(el);
+  if(type==='in'&&inMode==='opening'&&supplier)supplier.closest('.field').classList.add('hidden');
+  return el;
 }
 function readDraftLines(container){
   return [...$(container).querySelectorAll('.lineCard')].map(el=>({
