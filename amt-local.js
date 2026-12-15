@@ -172,7 +172,8 @@
      if(!grouped.has(item.record_id))grouped.set(item.record_id,[]);
      grouped.get(item.record_id).push(item);
     }
-    const ordered=[...grouped.values()].sort((a,b)=>new Date(a[0].recorded_at)-new Date(b[0].recorded_at));
+    // Records are stored newest-first; reverse first so equal timestamps replay oldest-first too.
+    const ordered=[...grouped.values()].reverse().sort((a,b)=>new Date(a[0].recorded_at)-new Date(b[0].recorded_at));
     const balances=new Map();
     const key=(pid,uid,wid)=>pid+'|'+uid+'|'+wid;
     const get=(pid,uid,wid)=>Number(balances.get(key(pid,uid,wid))||0);
