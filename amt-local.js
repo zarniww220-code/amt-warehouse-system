@@ -60,7 +60,7 @@
   },
   async addUnit(productId,unitName){
    const p=product(productId);if(!p)throw Error('Product မတွေ့ပါ');
-   const u={id:id(),product_id:productId,name:unitName,archived:false,price:0};p.units.push(u);save();return u;
+   const u={id:id(),product_id:productId,name:unitName,archived:false,price:null};p.units.push(u);save();return u;
   },
   async updateProduct(productId,name,categoryId,company=null){
    const p=product(productId);if(!p)throw Error('Product မတွေ့ပါ');
