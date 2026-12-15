@@ -277,7 +277,7 @@ function restoreDraft(type){
       inMode=d.mode||'supplier';$('inWarehouse').value=d.warehouse||$('inWarehouse').value;
       $('inDate').value=d.date||today();$('inSupplier').value=d.supplier||'';$('inNotes').value=d.notes||'';
       document.querySelectorAll('#inMode button').forEach(b=>b.classList.toggle('active',b.dataset.mode===inMode));
-      $('supplierFields').classList.toggle('hidden',inMode==='opening');
+      syncInMode();
     }
     if(type==='out')$('outWarehouse').value=d.warehouse||$('outWarehouse').value;
     if(type==='transfer'){$('fromWh').value=d.from||$('fromWh').value;$('toWh').value=d.to||$('toWh').value;}
@@ -298,10 +298,14 @@ function restoreDraft(type){
   const c=type==='in'?'inLines':type==='out'?'outLines':'transferLines';
   $(c).addEventListener('input',()=>saveDraft(type));$(c).addEventListener('change',()=>saveDraft(type));
 });
+function syncInMode(){
+  $('supplierFields').classList.toggle('hidden',inMode==='opening');
+  document.querySelectorAll('#inLines .lineSupplier').forEach(x=>x.closest('.field').classList.toggle('hidden',inMode==='opening'));
+}
 $('inMode').onclick=e=>{
   const b=e.target.closest('button[data-mode]');if(!b)return;inMode=b.dataset.mode;
   document.querySelectorAll('#inMode button').forEach(x=>x.classList.toggle('active',x===b));
-  $('supplierFields').classList.toggle('hidden',inMode==='opening');saveDraft('in');
+  syncInMode();saveDraft('in');
 };
 $('addInLine').onclick=()=>addLine('inLines','in');
 $('addOutLine').onclick=()=>addLine('outLines','out');
@@ -517,7 +521,7 @@ function showHistoryDetail(id,groups){
   const items=groups.get(id)||[];if(!items.length)return;const r=items[0];
   const details=items.map(x=>'<div class="listItem"><div class="main"><strong>'+esc(x.product_name)+'</strong><div class="sub">'+esc(x.unit_name)+' · '+
     (x.operation_type==='TRANSFER'?'From '+x.source_before_quantity+' → '+x.source_after_quantity+' / To '+x.destination_before_quantity+' → '+x.destination_after_quantity:'Before '+x.before_quantity+' → After '+x.after_quantity)+
-    (x.correction_reason?' · '+esc(x.correction_reason):'')+'</div></div><div class="actions"><b>'+x.quantity+'</b><button class="secondary small" data-edit-history-line="'+esc(x.product_id)+'|'+esc(x.unit_id)+'">ပြင်ရန်</button></div></div>').join('');
+    (x.correction_reason?' · '+esc(x.correction_reason):'')+(x.operation_type==='STOCK_IN'?(x.selling_price!==null&&x.selling_price!==undefined?' · ရောင်းဈေး '+Number(x.selling_price).toLocaleString('en-US')+' ကျပ်':'')+(x.supplier_name?' · Supplier '+esc(x.supplier_name):''):'')+'</div></div><div class="actions"><b>'+x.quantity+'</b><button class="secondary small" data-edit-history-line="'+esc(x.product_id)+'|'+esc(x.unit_id)+'">ပြင်ရန်</button></div></div>').join('');
   const meta=r.operation_type==='STOCK_IN'?'<div class="notice">Stock In Date: '+esc(r.transaction_date||'—')+' · Supplier: '+esc(r.supplier_name||'—')+(r.notes?'<br>Notes: '+esc(r.notes):'')+'</div>':'';
   const d=document.createElement('div');d.innerHTML='<div class="card"><h3>Transaction Details</h3><div class="sub">'+yangonDate(r.recorded_at,true)+'</div>'+meta+details+'<button class="secondary" id="closeDetail">ပိတ်မည်</button></div>';
   $('historyList').prepend(d);
