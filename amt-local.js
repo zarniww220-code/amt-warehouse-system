@@ -115,8 +115,14 @@
    return once(operation_id,()=>{
     const rows=items.map(it=>{
      if(findBal(it.product_id,it.unit_id,it.warehouse_id))throw Error('Opening Stock ရှိပြီးသားဖြစ်သည်။');
+     const u=unit(it.unit_id);
+     if(it.selling_price!==undefined&&it.selling_price!==null){
+      const next=Number(it.selling_price);if(!Number.isFinite(next)||next<0)throw Error('ရောင်းဈေး မမှန်ကန်ပါ။');
+      const old=u.price===undefined?null:u.price;
+      if(old!==next){data.priceHistory.unshift({id:id(),product_id:it.product_id,unit_id:it.unit_id,old_price:old,new_price:next,changed_at:now()});u.price=next;}
+     }
      setQty(it.product_id,it.unit_id,it.warehouse_id,it.quantity);
-     return {product_id:it.product_id,unit_id:it.unit_id,product_name:product(it.product_id)?.name,unit_name:unit(it.unit_id)?.name,quantity:it.quantity,before_quantity:0,after_quantity:it.quantity};
+     return {product_id:it.product_id,unit_id:it.unit_id,product_name:product(it.product_id)?.name,unit_name:unit(it.unit_id)?.name,quantity:it.quantity,before_quantity:0,after_quantity:it.quantity,selling_price:it.selling_price??u?.price??null};
     });
     return record('OPENING_STOCK',items[0]?.warehouse_id,rows);
    });
