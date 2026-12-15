@@ -127,35 +127,31 @@ function yangonDateKey(value){
   return get('year')+'-'+get('month')+'-'+get('day');
 }
 function showProductDetail(id){
-  const p=product(id); if(!p)return;
-  $('warehouseProductDetail').classList.remove('hidden'); $('categoryProducts').classList.add('hidden');
-  const history=(db.priceHistory||[]).filter(x=>x.product_id===p.id);
+  const p=product(id);if(!p)return;
+  $('warehouseProductDetail').classList.remove('hidden');$('categoryProducts').classList.add('hidden');
   $('warehouseProductDetail').innerHTML=
     '<div class="btnrow"><button class="secondary small" id="backProducts">‹ Product များ</button></div>'+
     '<h3>'+esc(p.name)+'</h3>'+
-    '<div class="sub">ရောင်းဈေး</div><div style="font-size:24px;font-weight:800;color:var(--yellow);margin:6px 0 10px">'+esc(priceText(p))+'</div>'+
-    '<button class="secondary small" id="editProductPrice">ရောင်းဈေး ပြင်ရန်</button>'+
-    '<div class="sectionTitle" style="margin-top:18px">လက်ကျန်အရေအတွက်</div>'+
-    activeUnits(p.id).map(u=>'<div class="listItem"><div class="main"><strong>'+esc(u.name)+'</strong></div><b style="color:var(--yellow)">'+balance(p.id,u.id,currentWh)+' '+esc(u.name)+'</b></div>').join('')+
-    '<div class="sectionTitle" style="margin-top:18px">Date / Time</div><div class="sub">'+yangonDate(p.priceUpdatedAt||p.createdAt,true)+'</div>'+
+    '<div class="sectionTitle" style="margin-top:18px">Unit အလိုက် ရောင်းဈေးနှင့် လက်ကျန်</div>'+
+    activeUnits(p.id).map(u=>{
+      const history=(db.priceHistory||[]).filter(x=>x.product_id===p.id&&x.unit_id===u.id);
+      const price=u.price===null||u.price===undefined?'မသတ်မှတ်ရသေး':Number(u.price).toLocaleString('en-US')+' ကျပ်';
+      return '<div class="listItem"><div class="main"><strong>'+esc(u.name)+'</strong><div class="sub">ရောင်းဈေး · '+price+' · လက်ကျန် '+balance(p.id,u.id,currentWh)+'</div></div><button class="secondary small" data-edit-unit-price="'+u.id+'">ဈေးပြင်ရန်</button></div><div class="sub">'+history.slice(0,5).map(h=>(h.old_price===null?'စတင်သတ်မှတ်':Number(h.old_price).toLocaleString('en-US')+' ကျပ်')+' → '+Number(h.new_price).toLocaleString('en-US')+' ကျပ် · '+yangonDate(h.changed_at,true)).join('<br>')+'</div>';
+    }).join('')+
     '<div class="sectionTitle" style="margin-top:18px">မှတ်ချက် / ဖော်ပြချက်</div>'+
     '<textarea id="productNotes" rows="4" placeholder="ကိုယ်ကြိုက်တဲ့ မှတ်ချက်ကို ရေးနိုင်ပါတယ်">'+esc(p.notes||'')+'</textarea>'+
-    '<div class="btnrow"><button id="saveProductNotes">မှတ်ချက် သိမ်းမည်</button></div>'+
-    '<div class="btnrow"><button class="secondary small" id="togglePriceHistory">Price History ကြည့်ရန် ('+history.length+')</button></div>'+
-    '<div id="productPriceHistory" class="hidden">'+(history.map(h=>'<div class="listItem"><div class="main"><strong>'+(h.old_price===null?'စတင်သတ်မှတ်':Number(h.old_price).toLocaleString('en-US')+' ကျပ်')+' → '+Number(h.new_price).toLocaleString('en-US')+' ကျပ်</strong><div class="sub">'+yangonDate(h.changed_at,true)+'</div></div></div>').join('')||'<div class="sub">ဈေးနှုန်းပြောင်းလဲမှု မရှိသေးပါ။</div>')+'</div>';
+    '<div class="btnrow"><button id="saveProductNotes">မှတ်ချက် သိမ်းမည်</button></div>';
   $('backProducts').onclick=()=>{$('warehouseProductDetail').classList.add('hidden');$('categoryProducts').classList.remove('hidden');};
-  $('editProductPrice').onclick=async()=>{
-    const raw=prompt('ရောင်းဈေးအသစ် (ကျပ်) ထည့်ပါ',p.sellingPrice===null?'':String(p.sellingPrice));
+  $('warehouseProductDetail').querySelectorAll('[data-edit-unit-price]').forEach(b=>b.onclick=async()=>{
+    const uid=b.dataset.editUnitPrice,u=unit(uid);if(!u)return;
+    const raw=prompt('ရောင်းဈေးအသစ် (ကျပ်) ထည့်ပါ',u.price===null||u.price===undefined?'':String(u.price));
     if(raw===null)return;
-    if(raw.trim()==='')return toast('ရောင်းဈေး ဖြည့်ပါ');
-    const value=Number(raw.replace(/,/g,''));
-    if(!Number.isFinite(value)||value<0)return toast('ရောင်းဈေး မှန်ကန်စွာ ထည့်ပါ');
-    try{await AMT_API.saveProductDetails(p.id,value,p.notes||'');await refreshData();showProductDetail(p.id);toast('ရောင်းဈေး သိမ်းပြီးပါပြီ');}catch(e){fail(e);}
-  };
+    if(raw.trim()===''||!Number.isFinite(Number(raw))||Number(raw)<0)return toast('ရောင်းဈေး မှန်ကန်စွာ ထည့်ပါ');
+    try{await AMT_API.saveUnitPrice(p.id,uid,Number(raw));await refreshData();showProductDetail(p.id);toast('ရောင်းဈေး သိမ်းပြီးပါပြီ');}catch(e){fail(e);}
+  });
   $('saveProductNotes').onclick=async()=>{
     try{await AMT_API.saveProductDetails(p.id,p.sellingPrice,$('productNotes').value);await refreshData();showProductDetail(p.id);toast('မှတ်ချက် သိမ်းပြီးပါပြီ');}catch(e){fail(e);}
   };
-  $('togglePriceHistory').onclick=()=> $('productPriceHistory').classList.toggle('hidden');
 }
 $('warehouseSearch').oninput=()=>{
   if(!$('categoryProducts').classList.contains('hidden'))return renderCategoryProducts();
@@ -225,13 +221,18 @@ async function addUnit(id){
 
 function addLine(container,type){
   const el=document.createElement('div'); el.className='lineCard';
-  el.innerHTML='<div class="field"><label>Product</label><select class="lineProduct">'+opt(activeProducts().map(p=>({id:p.id,name:p.name})) )+'</select></div><div class="grid2"><div class="field"><label>Unit</label><select class="lineUnit"><option value="">Product ရွေးပါ</option></select></div><div class="field"><label>Quantity</label><input class="lineQty" type="number" min="0.001" step="0.001" placeholder="0"></div></div><button class="danger small removeLine">ဖယ်ရှားမည်</button>';
+  el.innerHTML='<div class="field"><label>Product</label><select class="lineProduct">'+opt(activeProducts().map(p=>({id:p.id,name:p.name})) )+'</select></div><div class="grid2"><div class="field"><label>Unit</label><select class="lineUnit"><option value="">Product ရွေးပါ</option></select></div><div class="field"><label>Quantity</label><input class="lineQty" type="number" min="0.001" step="0.001" placeholder="0"></div></div>'+(type==='in'?'<div class="grid2"><div class="field"><label>ရောင်းဈေး (ကျပ်)</label><input class="linePrice" type="number" min="0" step="0.01" placeholder="ရောင်းဈေး"></div><div class="field"><label>Supplier (မဖြည့်လည်းရ)</label><input class="lineSupplier" placeholder="Supplier အမည်"></div></div>':'')+'<button class="danger small removeLine">ဖယ်ရှားမည်</button>';
+  const price=el.querySelector('.linePrice'),supplier=el.querySelector('.lineSupplier');
   el.querySelector('.lineProduct').onchange=e=>{
     const us=activeUnits(e.target.value);el.querySelector('.lineUnit').innerHTML=opt(us.map(u=>({id:u.id,name:u.name})));
-    if(us.length===1)el.querySelector('.lineUnit').value=us[0].id;saveDraft(type);
+    if(us.length===1)el.querySelector('.lineUnit').value=us[0].id;
+    if(price)price.value=unit(el.querySelector('.lineUnit').value)?.price??'';
+    saveDraft(type);
   };
-  el.querySelector('.lineUnit').onchange=()=>saveDraft(type);
+  el.querySelector('.lineUnit').onchange=()=>{if(price)price.value=unit(el.querySelector('.lineUnit').value)?.price??'';saveDraft(type);};
   el.querySelector('.lineQty').oninput=()=>saveDraft(type);
+  if(price)price.oninput=()=>saveDraft(type);
+  if(supplier)supplier.oninput=()=>saveDraft(type);
   el.querySelector('.removeLine').onclick=()=>{el.remove();saveDraft(type);};
   $(container).appendChild(el); return el;
 }
@@ -239,15 +240,22 @@ function readDraftLines(container){
   return [...$(container).querySelectorAll('.lineCard')].map(el=>({
     productId:el.querySelector('.lineProduct').value,
     unitId:el.querySelector('.lineUnit').value,
-    qty:el.querySelector('.lineQty').value
+    qty:el.querySelector('.lineQty').value,
+    sellingPrice:el.querySelector('.linePrice')?.value??'',
+    supplierName:el.querySelector('.lineSupplier')?.value??''
   }));
 }
 function getLines(container){
-  return readDraftLines(container).map(x=>({...x,qty:Number(x.qty)}))
+  return readDraftLines(container).map(x=>({...x,qty:Number(x.qty),sellingPrice:x.sellingPrice===''?null:Number(x.sellingPrice)}))
     .filter(x=>x.productId&&x.unitId&&Number.isFinite(x.qty)&&x.qty>0);
 }
 function mergeLines(lines){
-  const map=new Map();for(const line of lines){const key=line.productId+'|'+line.unitId;if(!map.has(key))map.set(key,{...line});else map.get(key).qty+=line.qty;}return [...map.values()];
+  const map=new Map();for(const line of lines){
+    const key=line.productId+'|'+line.unitId;
+    if(!map.has(key))map.set(key,{...line,supplierNames:line.supplierName?[line.supplierName]:[]});
+    else{const old=map.get(key);old.qty+=line.qty;if(line.supplierName&&!old.supplierNames.includes(line.supplierName))old.supplierNames.push(line.supplierName);}
+  }
+  return [...map.values()].map(x=>({...x,supplierName:x.supplierNames.join(', ')}));
 }
 function draftId(d){if(!d.operationId)d.operationId=AMT_API.operationId();return d.operationId;}
 function saveDraft(type){
@@ -274,6 +282,8 @@ function restoreDraft(type){
       const el=addLine(container,type);el.querySelector('.lineProduct').value=l.productId;
       el.querySelector('.lineProduct').dispatchEvent(new Event('change'));
       el.querySelector('.lineUnit').value=l.unitId||'';el.querySelector('.lineQty').value=l.qty??'';
+      if(el.querySelector('.linePrice'))el.querySelector('.linePrice').value=l.sellingPrice??unit(l.unitId)?.price??'';
+      if(el.querySelector('.lineSupplier'))el.querySelector('.lineSupplier').value=l.supplierName||'';
     }
     if(!d.operationId)draftId(d);
     if(!d.lines || !d.lines.length) addLine(container,type);
@@ -301,11 +311,16 @@ function review(type){
   const container=type==='in'?'inLines':type==='out'?'outLines':'transferLines';
   const rawLines=readDraftLines(container);
   const incomplete=rawLines.some(x=>{
-    const touched=!!(x.productId||x.unitId||String(x.qty||'').trim());
-    return touched&&(!x.productId||!x.unitId||!Number.isFinite(Number(x.qty))||Number(x.qty)<=0);
+    const touched=!!(x.productId||x.unitId||String(x.qty||'').trim()||String(x.sellingPrice||'').trim()||String(x.supplierName||'').trim());
+    return touched&&(!x.productId||!x.unitId||!Number.isFinite(Number(x.qty))||Number(x.qty)<=0||(type==='in'&&(String(x.sellingPrice).trim()===''||!Number.isFinite(Number(x.sellingPrice))||Number(x.sellingPrice)<0)));
   });
-  if(incomplete)return toast('အချက်အလက်မပြည့်သေးသော ပစ္စည်းလိုင်းရှိပါသည်။ ပြည့်စုံအောင်ဖြည့်ပါ သို့မဟုတ် ဖယ်ရှားပါ။');
-  const lines=mergeLines(getLines(container));if(!lines.length)return toast('ပစ္စည်း၊ Unit၊ Quantity ဖြည့်ပါ');
+  if(incomplete)return toast('Product, Unit, Quantity နှင့် ရောင်းဈေးကို ပြည့်စုံအောင်ဖြည့်ပါ သို့မဟုတ် မသုံးမည့်လိုင်းကို ဖယ်ရှားပါ။');
+  const parsed=getLines(container);
+  if(type==='in'){
+    const prices=new Map();
+    for(const line of parsed){const key=line.productId+'|'+line.unitId;if(prices.has(key)&&prices.get(key)!==line.sellingPrice)return toast('Product/Unit တစ်ခုတည်းအတွက် ရောင်းဈေးမတူသော လိုင်းများရှိနေပါသည်။ ဈေးနှုန်းတူအောင် ပြင်ပါ။');prices.set(key,line.sellingPrice);}
+  }
+  const lines=mergeLines(parsed);if(!lines.length)return toast('ပစ္စည်း၊ Unit၊ Quantity ဖြည့်ပါ');
   const warehouse=type==='in'?$('inWarehouse').value:type==='out'?$('outWarehouse').value:null;
   const from=$('fromWh').value,to=$('toWh').value;
   if(type==='transfer'&&(!from||!to||from===to))return toast('Warehouse နှစ်ခု မတူရပါ');
@@ -325,10 +340,10 @@ function review(type){
   const target=type==='in'?'inReview':type==='out'?'outReview':'transferReview';
   const title=type==='in'?(inMode==='opening'?'Opening Stock':'Supplier Stock In'):type==='out'?'Stock Out':'Stock Transfer';
   const place=type==='transfer'?esc(whName(from))+' → '+esc(whName(to)):esc(whName(warehouse));
-  const inDetails=type==='in'&&inMode==='supplier'?'<div class="notice">Stock In Date: '+esc(db.drafts.in?.date||$('inDate').value)+' · Supplier: '+esc(db.drafts.in?.supplier||'—')+(db.drafts.in?.notes?' · Notes: '+esc(db.drafts.in.notes):'')+'</div>':'';
+  const inDetails=type==='in'&&inMode==='supplier'?'<div class="notice">Stock In Date: '+esc(db.drafts.in?.date||$('inDate').value)+(db.drafts.in?.notes?' · Notes: '+esc(db.drafts.in.notes):'')+'</div>':'';
   $(target).innerHTML='<div class="card"><h3>Confirm မလုပ်မီ စစ်ဆေးရန်</h3><div class="sub">'+title+' · '+place+'</div>'+inDetails+
 
-    lines.map(l=>'<div class="listItem"><div class="main"><strong>'+esc(product(l.productId).name)+'</strong><div class="sub">'+esc(unit(l.unitId).name)+'</div></div><b>'+l.qty+'</b></div>').join('')+
+    lines.map(l=>'<div class="listItem"><div class="main"><strong>'+esc(product(l.productId).name)+'</strong><div class="sub">'+esc(unit(l.unitId).name)+(type==='in'?' · ရောင်းဈေး '+Number(l.sellingPrice).toLocaleString('en-US')+' ကျပ်'+(l.supplierName?' · Supplier '+esc(l.supplierName):''):'')+'</div></div><b>'+l.qty+'</b></div>').join('')+
     '<div class="btnrow"><button id="confirm'+type+'">Confirm & Save</button><button class="secondary" id="cancel'+type+'">ပြန်ပြင်မည်</button></div></div>';
   $('cancel'+type).onclick=()=>$(target).innerHTML='';
   $('confirm'+type).onclick=()=>confirmTransaction(type,lines,warehouse,from,to);
@@ -339,7 +354,7 @@ async function confirmTransaction(type,lines,warehouse,from,to){
   const button=$('confirm'+type);button.disabled=true;button.textContent='သိမ်းဆည်းနေပါသည်…';
   try{
     const d=db.drafts[type]||{};const operation_id=draftId(d);
-    const items=lines.map(l=>({product_id:l.productId,unit_id:l.unitId,quantity:l.qty}));
+    const items=lines.map(l=>({product_id:l.productId,unit_id:l.unitId,quantity:l.qty,...(type==='in'?{selling_price:l.sellingPrice,supplier_name:l.supplierName||d.supplier||null}:{})}));
     let result;
     try{
       if(type==='in'&&inMode==='opening')result=await AMT_API.openingStock({operation_id,items:items.map(x=>({...x,warehouse_id:warehouse}))});
