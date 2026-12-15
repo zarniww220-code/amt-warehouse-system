@@ -67,13 +67,14 @@
    Object.assign(p,{name,categoryId,company});save();return {success:true};
   },
   async saveProductDetails(productId,sellingPrice,notes){
-   const p=product(productId);if(!p)throw Error('Product မတွေ့ပါ');
-   const next=sellingPrice===null?null:Number(sellingPrice);
-   if(p.sellingPrice!==next){
-    data.priceHistory.unshift({id:id(),product_id:productId,old_price:p.sellingPrice,new_price:next,changed_at:now()});
-    p.priceUpdatedAt=now();
-   }
-   p.sellingPrice=next;p.notes=notes||'';save();return {success:true};
+   const p=product(productId);if(!p)throw Error('Product မတွေ့ပါ');p.notes=notes||'';save();return {success:true};
+  },
+  async saveUnitPrice(productId,unitId,price){
+   const p=product(productId),u=unit(unitId);if(!p||!u||u.product_id!==productId)throw Error('Product/Unit မတွေ့ပါ');
+   const next=Number(price);if(!Number.isFinite(next)||next<0)throw Error('ရောင်းဈေး မမှန်ကန်ပါ။');
+   const old=u.price===undefined?null:u.price;
+   if(old!==next){data.priceHistory.unshift({id:id(),product_id:productId,unit_id:unitId,old_price:old,new_price:next,changed_at:now()});u.price=next;p.priceUpdatedAt=now();}
+   save();return {success:true};
   },
   async archiveProduct(productId,archived){
    const p=product(productId);if(!p)throw Error('Product မတွေ့ပါ');p.archived=!!archived;save();return {success:true};
@@ -98,11 +99,16 @@
   async stockInOutWithDetails({operation_id,warehouse_id,items,supplier_name,transaction_date,notes}){
    return once(operation_id,()=>{
     const rows=items.map(it=>{
-     const before=qty(it.product_id,it.unit_id,warehouse_id),after=before+it.quantity;
+     const before=qty(it.product_id,it.unit_id,warehouse_id),after=before+it.quantity,u=unit(it.unit_id);
      setQty(it.product_id,it.unit_id,warehouse_id,after);
-     return {product_id:it.product_id,unit_id:it.unit_id,product_name:product(it.product_id)?.name,unit_name:unit(it.unit_id)?.name,quantity:it.quantity,before_quantity:before,after_quantity:after};
+     if(it.selling_price!==undefined&&it.selling_price!==null){
+      const next=Number(it.selling_price);if(!Number.isFinite(next)||next<0)throw Error('ရောင်းဈေး မမှန်ကန်ပါ။');
+      const old=u.price===undefined?null:u.price;
+      if(old!==next){data.priceHistory.unshift({id:id(),product_id:it.product_id,unit_id:it.unit_id,old_price:old,new_price:next,changed_at:now()});u.price=next;}
+     }
+     return {product_id:it.product_id,unit_id:it.unit_id,product_name:product(it.product_id)?.name,unit_name:unit(it.unit_id)?.name,quantity:it.quantity,before_quantity:before,after_quantity:after,selling_price:it.selling_price??u?.price??null,supplier_name:it.supplier_name||supplier_name||null};
     });
-    return record('STOCK_IN',warehouse_id,rows,{supplier_name:supplier_name||null,transaction_date,notes:notes||null});
+    return record('STOCK_IN',warehouse_id,rows,{transaction_date,notes:notes||null});
    });
   },
   async openingStock({operation_id,items}){
