@@ -49,6 +49,11 @@
   async addCategory(name){
    const c={id:id(),name,archived:false};data.categories.push(c);save();return c;
   },
+  async archiveCategory(categoryId,archived){
+   const c=data.categories.find(x=>x.id===categoryId);if(!c)throw Error('Category မတွေ့ပါ');
+   if(archived&&data.products.some(p=>!p.archived&&p.categoryId===categoryId))throw Error('အသုံးပြုနေသော Product များကို အရင် Archive လုပ်ပါ။');
+   c.archived=!!archived;save();return {success:true};
+  },
   async addProduct(name,categoryId,company=null){
    const p={id:id(),name,company,categoryId,archived:false,createdAt:now(),sellingPrice:null,priceUpdatedAt:null,notes:'',units:[]};
    data.products.push(p);save();return {product_id:p.id};

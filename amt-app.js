@@ -181,6 +181,19 @@ function renderProducts(){
   document.querySelectorAll('[data-archivep]').forEach(b=>b.onclick=async()=>{
     try{const p=product(b.dataset.archivep);await AMT_API.archiveProduct(p.id,!p.archived);await refreshData();toast('Product အခြေအနေ ပြောင်းပြီးပါပြီ');}catch(e){fail(e);}
   });
+  renderCategories();
+}
+function renderCategories(){
+  const rows=db.categories.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  $('categoryManageList').innerHTML=rows.length?rows.map(c=>{
+    const activeCount=db.products.filter(p=>!p.archived&&p.categoryId===c.id).length;
+    const blocked=!c.archived&&activeCount>0;
+    return '<div class="listItem"><div class="main"><strong>'+esc(c.name)+(c.archived?' (Archived)':'')+'</strong><div class="sub">'+(blocked?'အသုံးပြုနေသော Product '+activeCount+' ခု ရှိနေသဖြင့် Product များကို အရင် Archive လုပ်ပါ။':(c.archived?'ပြန်အသုံးပြုနိုင်သည်':'အသုံးပြုနေသည်'))+'</div></div><button class="secondary small" data-archivecat="'+c.id+'" '+(blocked?'disabled':'')+'>'+(c.archived?'Restore':'Archive')+'</button></div>';
+  }).join(''):'<div class="empty">Category မရှိသေးပါ။</div>';
+  document.querySelectorAll('[data-archivecat]').forEach(b=>b.onclick=async()=>{
+    const c=db.categories.find(x=>x.id===b.dataset.archivecat);if(!c)return;
+    try{await AMT_API.archiveCategory(c.id,!c.archived);await refreshData();toast('Category အခြေအနေ ပြောင်းပြီးပါပြီ');}catch(e){fail(e);}
+  });
 }
 $('productManageSearch').oninput=renderProducts;
 $('saveNewCategory').onclick=async()=>{
