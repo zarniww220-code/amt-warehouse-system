@@ -105,7 +105,7 @@ function openCategory(id){
 }
 function renderCategoryProducts(){
   const q=$('warehouseSearch').value.trim().toLowerCase();
-  const ps=activeProducts().filter(p=>p.categoryId===currentCat&&productInWarehouse(p,currentWh)&&p.name.toLowerCase().includes(q));
+  const ps=activeProducts().filter(p=>p.categoryId===currentCat&&productInWarehouse(p,currentWh)&&(!q||[p.name,catName(p.categoryId),...activeUnits(p.id).map(u=>u.name)].some(v=>String(v||'').toLocaleLowerCase().includes(q))));
   $('categoryProducts').innerHTML='<div class="btnrow"><button class="secondary small" id="backCats">‹ Category များ</button></div><h3>'+esc(catName(currentCat))+'</h3>'+
     (ps.map(p=>'<div class="listItem"><div class="main"><strong>'+esc(p.name)+'</strong><div class="sub" style="color:var(--yellow);font-weight:700">'+priceText(p)+'</div></div><button class="secondary small" data-detail="'+p.id+'">အသေးစိတ်</button></div>').join('')||'<div class="empty">ပစ္စည်းမရှိပါ။</div>');
   $('backCats').onclick=()=>{$('categoryProducts').classList.add('hidden');$('warehouseCategories').classList.remove('hidden');};
@@ -178,7 +178,11 @@ $('warehouseSearch').oninput=()=>{
 $('globalSearch').oninput=()=>{
   const q=$('globalSearch').value.trim().toLowerCase(),box=$('globalResults');
   if(!q){box.classList.add('hidden');return;}
-  const ps=activeProducts().filter(p=>p.name.toLowerCase().includes(q)); box.classList.remove('hidden');
+  const ps=activeProducts().filter(p=>{
+    const fields=[p.name,catName(p.categoryId),...activeUnits(p.id).map(u=>u.name)];
+    const inNamedWarehouse=db.warehouses.some(w=>w.name.toLocaleLowerCase().includes(q)&&productInWarehouse(p,w.id));
+    return fields.some(v=>String(v||'').toLocaleLowerCase().includes(q))||inNamedWarehouse;
+  }); box.classList.remove('hidden');
   box.innerHTML=ps.length?'<div class="muted">ရှာဖွေမှုရလဒ် ('+ps.length+')</div>'+ps.map(p=>'<div class="result"><div class="resultTitle">'+esc(p.name)+'</div><div class="sub">'+esc(catName(p.categoryId))+'</div><div style="color:var(--yellow);font-weight:800;font-size:18px;margin:8px 0">ရောင်းဈေး · '+esc(priceText(p))+'</div><div class="balanceGrid">'+db.warehouses.map(w=>'<div class="balanceCell">'+esc(w.name)+'<b>'+activeUnits(p.id).map(u=>balance(p.id,u.id,w.id)+' '+esc(u.name)).join('<br>')+'</b></div>').join('')+'</div></div>').join(''):'<div class="empty">မတွေ့ပါ။</div>';
 };
 
@@ -421,7 +425,7 @@ $('newProductInline').onclick=async()=>{
 function renderBalance(){
   const wid=$('balanceWh').value,q=$('balanceSearch').value.trim().toLowerCase();
   const rows=activeProducts().flatMap(p=>activeUnits(p.id).map(u=>({p,u,n:balance(p.id,u.id,wid)})))
-    .filter(x=>(x.n!==0||!!q)&&(x.p.name.toLowerCase().includes(q)));
+    .filter(x=>(x.n!==0||!!q)&&(!q||[x.p.name,catName(x.p.categoryId),x.u.name].some(v=>String(v||'').toLocaleLowerCase().includes(q))));
   $('balanceList').innerHTML=rows.map(x=>'<div class="listItem"><div class="main"><strong>'+esc(x.p.name)+'</strong><div class="sub">'+esc(catName(x.p.categoryId))+' · '+esc(x.u.name)+'</div></div><b style="color:var(--yellow)">'+x.n+'</b></div>').join('')||'<div class="empty">လက်ကျန်စာရင်းမရှိပါ။</div>';
   const choices=activeProducts().flatMap(p=>activeUnits(p.id).map(u=>({id:p.id+'|'+u.id,name:p.name+' — '+u.name})));
   preserveSelect('adjustProduct',opt(choices));updateAdjustmentPreview();
