@@ -240,7 +240,10 @@ function addLine(container,type){
   if(el.querySelector('.linePrice'))el.querySelector('.linePrice').oninput=()=>saveDraft(type);
   if(el.querySelector('.lineSupplier'))el.querySelector('.lineSupplier').oninput=()=>saveDraft(type);
   el.querySelector('.removeLine').onclick=()=>{el.remove();saveDraft(type);};
-  $(container).appendChild(el); return el;
+  $(container).appendChild(el);
+  const supplierInput=el.querySelector('.lineSupplier');
+  if(supplierInput)supplierInput.closest('.field')?.classList.toggle('hidden',inMode==='opening');
+  return el;
 }
 function readDraftLines(container){
   return [...$(container).querySelectorAll('.lineCard')].map(el=>({
