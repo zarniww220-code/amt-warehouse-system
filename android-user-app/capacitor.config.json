@@ -1,0 +1,8 @@
+{
+  "appId": "com.amtwarehouse.user",
+  "appName": "AMT Warehouse",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
