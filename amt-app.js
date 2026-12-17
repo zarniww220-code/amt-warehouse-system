@@ -248,18 +248,18 @@ function renderBulkProductEntry(){
   else if(!bulkProductDraft.categoryId&&activeCats().length===1){bulkProductDraft.categoryId=activeCats()[0].id;category.value=bulkProductDraft.categoryId;saveBulkProductDraft();}
   host.innerHTML=bulkProductDraft.products.map((p,i)=>'<div class="lineCard bulkProductCard" data-bulk-product="'+i+'">'+
     '<div class="row"><strong>ပစ္စည်း '+(i+1)+'</strong><span class="badge">'+(p.status==='saved'?'သိမ်းပြီး':p.productId?'ဆက်လက်သိမ်းရန်':'အသစ်')+'</span></div>'+
-    '<div class="field"><label>Product အမည်</label><input data-bulk-name="'+i+'" value="'+esc(p.name)+'" placeholder="ပစ္စည်းအမည်" '+(bulkProductSaving?'disabled':'')+'></div>'+
-    (p.units||[]).map((u,j)=>'<div class="lineCard"><div class="grid2"><div class="field"><label>Unit '+(j+1)+'</label><input data-bulk-unit-name="'+i+'" data-unit-index="'+j+'" value="'+esc(u.name)+'" placeholder="ဥပမာ ပါကင်၊ အိတ်" '+(bulkProductSaving?'disabled':'')+'></div><div class="field"><label>ရောင်းဈေး (ကျပ်)</label><input data-bulk-unit-price="'+i+'" data-unit-index="'+j+'" type="number" min="0" step="0.01" value="'+esc(u.price)+'" placeholder="ဈေးနှုန်း" '+(bulkProductSaving?'disabled':'')+'></div></div>'+
+    '<div class="field"><label>Product အမည်</label><input data-bulk-name="'+i+'" value="'+esc(p.name)+'" placeholder="ပစ္စည်းအမည်" '+(bulkProductSaving||!!p.productId?'disabled':'')+'></div>'+
+    (p.units||[]).map((u,j)=>'<div class="lineCard"><div class="grid2"><div class="field"><label>Unit '+(j+1)+'</label><input data-bulk-unit-name="'+i+'" data-unit-index="'+j+'" value="'+esc(u.name)+'" placeholder="ဥပမာ ပါကင်၊ အိတ်" '+(bulkProductSaving||!!u.unitId?'disabled':'')+'></div><div class="field"><label>ရောင်းဈေး (ကျပ်)</label><input data-bulk-unit-price="'+i+'" data-unit-index="'+j+'" type="number" min="0" step="0.01" value="'+esc(u.price)+'" placeholder="ဈေးနှုန်း" '+(bulkProductSaving?'disabled':'')+'></div></div>'+
     (u.priceSaved?'<div class="muted good">ရောင်းဈေး သိမ်းပြီး</div>':'')+
-    (p.units.length>1?'<button class="danger small" type="button" data-bulk-remove-unit="'+i+'" data-unit-index="'+j+'" '+(bulkProductSaving?'disabled':'')+'>ဒီ Unit ဖယ်ရှားရန်</button>':'')+
+    (p.units.length>1?'<button class="danger small" type="button" data-bulk-remove-unit="'+i+'" data-unit-index="'+j+'" '+(bulkProductSaving||!!u.unitId?'disabled':'')+'>ဒီ Unit ဖယ်ရှားရန်</button>':'')+
     '</div>').join('')+
     '<div class="btnrow"><button class="secondary small" type="button" data-bulk-add-unit="'+i+'" '+(bulkProductSaving?'disabled':'')+'>+ Unit ထပ်ထည့်ရန်</button>'+
-    (bulkProductDraft.products.length>1?'<button class="danger small" type="button" data-bulk-remove-product="'+i+'" '+(bulkProductSaving?'disabled':'')+'>ပစ္စည်းဖယ်ရှားရန်</button>':'')+'</div>'+
+    (bulkProductDraft.products.length>1?'<button class="danger small" type="button" data-bulk-remove-product="'+i+'" '+(bulkProductSaving||!!p.productId?'disabled':'')+'>ပစ္စည်းဖယ်ရှားရန်</button>':'')+'</div>'+
     (p.error?'<div class="notice">'+esc(p.error)+'</div>':'')+
     '</div>').join('');
   $('bulkAddProduct').disabled=bulkProductSaving;
   $('bulkSaveAll').disabled=bulkProductSaving;
-  $('bulkCategory').disabled=bulkProductSaving;
+  $('bulkCategory').disabled=bulkProductSaving||bulkProductDraft.products.some(p=>!!p.productId);
   $('bulkSaveAll').textContent=bulkProductSaving?'သိမ်းဆည်းနေသည်…':'ဖြည့်ထားသမျှ သိမ်းမည်';
 }
 function validateBulkProductDraft(){
@@ -362,21 +362,21 @@ function bindBulkProductEntry(){
   $('bulkCategory').onchange=e=>{bulkProductDraft.categoryId=e.target.value;saveBulkProductDraft();};
   $('bulkProducts').addEventListener('input',e=>{
     const el=e.target;
-    if(el.dataset.bulkName!==undefined)bulkProductDraft.products[Number(el.dataset.bulkName)].name=el.value;
-    if(el.dataset.bulkUnitName!==undefined)bulkProductDraft.products[Number(el.dataset.bulkUnitName)].units[Number(el.dataset.unitIndex)].name=el.value;
+    if(el.dataset.bulkName!==undefined){const p=bulkProductDraft.products[Number(el.dataset.bulkName)];p.name=el.value;p.status='pending';p.error='';}
+    if(el.dataset.bulkUnitName!==undefined){const p=bulkProductDraft.products[Number(el.dataset.bulkUnitName)];p.units[Number(el.dataset.unitIndex)].name=el.value;p.status='pending';p.error='';}
     if(el.dataset.bulkUnitPrice!==undefined){
       const u=bulkProductDraft.products[Number(el.dataset.bulkUnitPrice)].units[Number(el.dataset.unitIndex)];
-      if(u.price!==el.value){u.price=el.value;u.priceSaved=false;}
+      if(u.price!==el.value){u.price=el.value;u.priceSaved=false;bulkProductDraft.products[Number(el.dataset.bulkUnitPrice)].status='pending';bulkProductDraft.products[Number(el.dataset.bulkUnitPrice)].error='';}
     }
     saveBulkProductDraft();
   });
   $('bulkProducts').addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;
     if(b.dataset.bulkAddUnit!==undefined){
-      bulkProductDraft.products[Number(b.dataset.bulkAddUnit)].units.push({name:'',price:'',unitId:null,priceSaved:false});
+      const p=bulkProductDraft.products[Number(b.dataset.bulkAddUnit)];p.units.push({name:'',price:'',unitId:null,priceSaved:false});p.status='pending';p.error='';
     }else if(b.dataset.bulkRemoveUnit!==undefined){
       const p=bulkProductDraft.products[Number(b.dataset.bulkRemoveUnit)];
-      p.units.splice(Number(b.dataset.unitIndex),1);
+      if(p.units[Number(b.dataset.unitIndex)]?.unitId)return; p.units.splice(Number(b.dataset.unitIndex),1);p.status='pending';p.error='';
     }else if(b.dataset.bulkRemoveProduct!==undefined){
       bulkProductDraft.products.splice(Number(b.dataset.bulkRemoveProduct),1);
     }else return;
