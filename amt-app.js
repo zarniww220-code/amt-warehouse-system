@@ -58,6 +58,7 @@ function initSelects(){
   ['inWarehouse','outWarehouse','fromWh','toWh','balanceWh','lowWh'].forEach(id=>preserveSelect(id,wh));
   preserveSelect('historyWh','<option value="">အားလုံး</option>'+wh);
   preserveSelect('newProductCategory',opt(activeCats()));
+  renderBulkProductEntry();
   const pu=activeProducts().flatMap(p=>activeUnits(p.id).map(u=>({id:p.id+'|'+u.id,name:p.name+' — '+u.name})));
   preserveSelect('lowProduct',opt(pu));
   if(!$('inWarehouse').value)$('inWarehouse').value=db.warehouses[0]?.id||'';
@@ -197,6 +198,7 @@ function renderProducts(){
   });
 }
 $('productManageSearch').oninput=renderProducts;
+bindBulkProductEntry();
 $('saveNewCategory').onclick=async()=>{
   const n=$('newCategoryName').value.trim(); if(!n)return toast('Category အမည်ဖြည့်ပါ');
   if(activeCats().some(c=>c.name.toLowerCase()===n.toLowerCase()))return toast('ဒီ Category ရှိပြီးသားပါ');
@@ -212,6 +214,179 @@ $('saveNewProduct').onclick=async()=>{
     $('newProductName').value='';$('newProductUnit').value='';await refreshData();toast('Product ထည့်ပြီးပါပြီ');
   }catch(e){fail(e);await refreshData();}
 };
+
+// Bulk product entry: local draft + resumable per-product/per-unit checkpoints.
+const BULK_PRODUCT_DRAFT_KEY = 'amt_bulk_product_entry_v1';
+function makeBulkProduct(){return {name:'',productId:null,units:[{name:'',price:'',unitId:null,priceSaved:false}],status:'pending',error:''};}
+function loadBulkProductDraft(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(BULK_PRODUCT_DRAFT_KEY)||'null');
+    if(saved&&Array.isArray(saved.products)&&saved.products.length)return {
+      categoryId:saved.categoryId||'',
+      products:saved.products.map(p=>({
+        name:String(p.name||''),productId:p.productId||null,status:p.status||'pending',error:p.error||'',
+        units:Array.isArray(p.units)&&p.units.length?p.units.map(u=>({
+          name:String(u.name||''),price:u.price===null||u.price===undefined?'':String(u.price),
+          unitId:u.unitId||null,priceSaved:!!u.priceSaved
+        })):[{name:'',price:'',unitId:null,priceSaved:false}]
+      }))
+    };
+  }catch(error){console.warn('Bulk product draft could not be read.',error);}
+  return {categoryId:'',products:[makeBulkProduct()]};
+}
+let bulkProductDraft=loadBulkProductDraft();
+let bulkProductSaving=false;
+function saveBulkProductDraft(){
+  try{localStorage.setItem(BULK_PRODUCT_DRAFT_KEY,JSON.stringify(bulkProductDraft));}
+  catch(error){console.warn('Bulk product draft could not be saved on this phone.',error);toast('ဖုန်းထဲ Draft သိမ်းမရပါ။ Browser နေရာလွတ်ကို စစ်ပါ။');}
+}
+function renderBulkProductEntry(){
+  const category=$('bulkCategory'),host=$('bulkProducts');
+  if(!category||!host)return;
+  category.innerHTML=opt(activeCats());
+  if(activeCats().some(c=>c.id===bulkProductDraft.categoryId))category.value=bulkProductDraft.categoryId;
+  else if(!bulkProductDraft.categoryId&&activeCats().length===1){bulkProductDraft.categoryId=activeCats()[0].id;category.value=bulkProductDraft.categoryId;saveBulkProductDraft();}
+  host.innerHTML=bulkProductDraft.products.map((p,i)=>'<div class="lineCard bulkProductCard" data-bulk-product="'+i+'">'+
+    '<div class="row"><strong>ပစ္စည်း '+(i+1)+'</strong><span class="badge">'+(p.status==='saved'?'သိမ်းပြီး':p.productId?'ဆက်လက်သိမ်းရန်':'အသစ်')+'</span></div>'+
+    '<div class="field"><label>Product အမည်</label><input data-bulk-name="'+i+'" value="'+esc(p.name)+'" placeholder="ပစ္စည်းအမည်" '+(bulkProductSaving?'disabled':'')+'></div>'+
+    (p.units||[]).map((u,j)=>'<div class="lineCard"><div class="grid2"><div class="field"><label>Unit '+(j+1)+'</label><input data-bulk-unit-name="'+i+'" data-unit-index="'+j+'" value="'+esc(u.name)+'" placeholder="ဥပမာ ပါကင်၊ အိတ်" '+(bulkProductSaving?'disabled':'')+'></div><div class="field"><label>ရောင်းဈေး (ကျပ်)</label><input data-bulk-unit-price="'+i+'" data-unit-index="'+j+'" type="number" min="0" step="0.01" value="'+esc(u.price)+'" placeholder="ဈေးနှုန်း" '+(bulkProductSaving?'disabled':'')+'></div></div>'+
+    (u.priceSaved?'<div class="muted good">ရောင်းဈေး သိမ်းပြီး</div>':'')+
+    (p.units.length>1?'<button class="danger small" type="button" data-bulk-remove-unit="'+i+'" data-unit-index="'+j+'" '+(bulkProductSaving?'disabled':'')+'>ဒီ Unit ဖယ်ရှားရန်</button>':'')+
+    '</div>').join('')+
+    '<div class="btnrow"><button class="secondary small" type="button" data-bulk-add-unit="'+i+'" '+(bulkProductSaving?'disabled':'')+'>+ Unit ထပ်ထည့်ရန်</button>'+
+    (bulkProductDraft.products.length>1?'<button class="danger small" type="button" data-bulk-remove-product="'+i+'" '+(bulkProductSaving?'disabled':'')+'>ပစ္စည်းဖယ်ရှားရန်</button>':'')+'</div>'+
+    (p.error?'<div class="notice">'+esc(p.error)+'</div>':'')+
+    '</div>').join('');
+  $('bulkAddProduct').disabled=bulkProductSaving;
+  $('bulkSaveAll').disabled=bulkProductSaving;
+  $('bulkCategory').disabled=bulkProductSaving;
+  $('bulkSaveAll').textContent=bulkProductSaving?'သိမ်းဆည်းနေသည်…':'ဖြည့်ထားသမျှ သိမ်းမည်';
+}
+function validateBulkProductDraft(){
+  if(!bulkProductDraft.categoryId||!activeCats().some(c=>c.id===bulkProductDraft.categoryId))return 'Category ရွေးချယ်ပါ။';
+  if(!bulkProductDraft.products.length)return 'အနည်းဆုံး ပစ္စည်းတစ်ခု ထည့်ပါ။';
+  const names=new Set();
+  for(let i=0;i<bulkProductDraft.products.length;i++){
+    const p=bulkProductDraft.products[i],name=p.name.trim().toLocaleLowerCase();
+    if(!name)return 'ပစ္စည်း '+(i+1)+' ၏ အမည်ဖြည့်ပါ။';
+    if(names.has(name))return 'တူညီသော Product အမည် ထပ်နေပါသည် — '+p.name;
+    names.add(name);
+    if(!p.productId&&activeProducts().some(x=>x.name.trim().toLocaleLowerCase()===name))return '“'+p.name+'” ရှိပြီးသားပါ။ ထပ်မဖန်တီးစေရန် သိမ်းခြင်းကို ရပ်ထားပါသည်။';
+    if(!p.units.length)return '“'+p.name+'” တွင် Unit အနည်းဆုံးတစ်ခု လိုအပ်ပါသည်။';
+    const unitNames=new Set();
+    for(let j=0;j<p.units.length;j++){
+      const u=p.units[j],un=u.name.trim().toLocaleLowerCase();
+      if(!un)return '“'+p.name+'” ၏ Unit '+(j+1)+' အမည်ဖြည့်ပါ။';
+      if(unitNames.has(un))return '“'+p.name+'” တွင် Unit အမည် ထပ်နေပါသည် — '+u.name;
+      unitNames.add(un);
+      if(String(u.price).trim()==='')return '“'+p.name+' / '+u.name+'” ရောင်းဈေးဖြည့်ပါ။';
+      const price=Number(u.price);
+      if(!Number.isFinite(price)||price<0)return 'ရောင်းဈေးသည် 0 သို့မဟုတ် 0 ထက်ကြီးရပါမည်။';
+    }
+  }
+  return '';
+}
+async function saveBulkProducts(){
+  if(bulkProductSaving)return;
+  const validation=validateBulkProductDraft();
+  if(validation){toast(validation);return;}
+  bulkProductSaving=true;
+  bulkProductDraft.products.forEach(p=>{p.error='';});
+  saveBulkProductDraft();renderBulkProductEntry();
+  const failures=[];
+  try{
+    for(let i=0;i<bulkProductDraft.products.length;i++){
+      const p=bulkProductDraft.products[i];
+      if(p.status==='saved')continue;
+      try{
+        if(!p.productId){
+          const created=await AMT_API.addProduct(p.name.trim(),bulkProductDraft.categoryId);
+          p.productId=created?.product_id||created?.id||null;
+          saveBulkProductDraft();
+          if(!p.productId){
+            await refreshData();
+            const found=activeProducts().filter(x=>x.name.trim().toLocaleLowerCase()===p.name.trim().toLocaleLowerCase()&&x.categoryId===bulkProductDraft.categoryId);
+            if(found.length!==1)throw new Error('Product သိမ်းပြီးသော ID ကို အတည်မပြုနိုင်ပါ။ ထပ်မဖန်တီးဘဲ စစ်ဆေးရန် ရပ်ထားပါသည်။');
+            p.productId=found[0].id;saveBulkProductDraft();
+          }
+        }
+        let existingProduct=product(p.productId);
+        if(!existingProduct){await refreshData();existingProduct=product(p.productId);}
+        if(!existingProduct)throw new Error('Product ကို ပြန်ရှာမတွေ့ပါ။');
+        for(const u of p.units){
+          if(u.unitId)continue;
+          const found=existingProduct.units.find(x=>!x.archived&&x.name.trim().toLocaleLowerCase()===u.name.trim().toLocaleLowerCase());
+          if(found){u.unitId=found.id;saveBulkProductDraft();continue;}
+          await AMT_API.addUnit(p.productId,u.name.trim());
+        }
+        await refreshData();
+        existingProduct=product(p.productId);
+        if(!existingProduct)throw new Error('Product ကို ပြန်ဖတ်မရပါ။');
+        for(const u of p.units){
+          if(!u.unitId){
+            const found=existingProduct.units.find(x=>!x.archived&&x.name.trim().toLocaleLowerCase()===u.name.trim().toLocaleLowerCase());
+            if(!found)throw new Error('Unit “'+u.name+'” ကို သိမ်းပြီးနောက် ပြန်ရှာမတွေ့ပါ။');
+            u.unitId=found.id;saveBulkProductDraft();
+          }
+          if(!u.priceSaved){
+            await AMT_API.saveUnitPrice(p.productId,u.unitId,Number(u.price));
+            u.priceSaved=true;saveBulkProductDraft();
+          }
+        }
+        p.status='saved';p.error='';saveBulkProductDraft();
+      }catch(error){
+        p.error=error?.message||'ဒီပစ္စည်း သိမ်းမရပါ။';
+        failures.push('ပစ္စည်း '+(i+1)+': '+p.error);
+        saveBulkProductDraft();
+      }
+    }
+    await refreshData();
+    if(!failures.length&&bulkProductDraft.products.every(p=>p.status==='saved')){
+      const keptCategory=bulkProductDraft.categoryId;
+      bulkProductDraft={categoryId:keptCategory,products:[makeBulkProduct()]};
+      saveBulkProductDraft();
+      $('bulkSaveStatus').textContent='အားလုံး သိမ်းပြီးပါပြီ။ နောက်ထပ်ပစ္စည်းများ ဆက်ထည့်နိုင်ပါသည်။';
+      toast('ပစ္စည်းများနှင့် ရောင်းဈေးများ သိမ်းပြီးပါပြီ။');
+    }else{
+      $('bulkSaveStatus').textContent='တချို့ပစ္စည်းများ သိမ်းပြီးပါပြီ။ မအောင်မြင်သေးသော ပစ္စည်းများကို ပြင်ပြီး ထပ်သိမ်းနိုင်ပါသည်။';
+      toast('တချို့ပစ္စည်းများ မသိမ်းနိုင်သေးပါ။ အမှားပြထားသော ပစ္စည်းများကို စစ်ပါ။');
+    }
+  }catch(error){
+    fail(error);
+    $('bulkSaveStatus').textContent='အချက်အလက် ပြန်ဖတ်ရာတွင် ပြဿနာရှိပါသည်။ Draft ကို ဖုန်းထဲတွင် ထိန်းထားပါသည်။';
+  }finally{
+    bulkProductSaving=false;renderBulkProductEntry();
+  }
+}
+function bindBulkProductEntry(){
+  $('bulkCategory').onchange=e=>{bulkProductDraft.categoryId=e.target.value;saveBulkProductDraft();};
+  $('bulkProducts').addEventListener('input',e=>{
+    const el=e.target;
+    if(el.dataset.bulkName!==undefined)bulkProductDraft.products[Number(el.dataset.bulkName)].name=el.value;
+    if(el.dataset.bulkUnitName!==undefined)bulkProductDraft.products[Number(el.dataset.bulkUnitName)].units[Number(el.dataset.unitIndex)].name=el.value;
+    if(el.dataset.bulkUnitPrice!==undefined){
+      const u=bulkProductDraft.products[Number(el.dataset.bulkUnitPrice)].units[Number(el.dataset.unitIndex)];
+      if(u.price!==el.value){u.price=el.value;u.priceSaved=false;}
+    }
+    saveBulkProductDraft();
+  });
+  $('bulkProducts').addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.bulkAddUnit!==undefined){
+      bulkProductDraft.products[Number(b.dataset.bulkAddUnit)].units.push({name:'',price:'',unitId:null,priceSaved:false});
+    }else if(b.dataset.bulkRemoveUnit!==undefined){
+      const p=bulkProductDraft.products[Number(b.dataset.bulkRemoveUnit)];
+      p.units.splice(Number(b.dataset.unitIndex),1);
+    }else if(b.dataset.bulkRemoveProduct!==undefined){
+      bulkProductDraft.products.splice(Number(b.dataset.bulkRemoveProduct),1);
+    }else return;
+    if(!bulkProductDraft.products.length)bulkProductDraft.products.push(makeBulkProduct());
+    saveBulkProductDraft();renderBulkProductEntry();
+  });
+  $('bulkAddProduct').onclick=()=>{bulkProductDraft.products.push(makeBulkProduct());saveBulkProductDraft();renderBulkProductEntry();};
+  $('bulkSaveAll').onclick=saveBulkProducts;
+}
+
 async function editProduct(id){
   const p=product(id),n=prompt('Product အမည်ပြင်ရန်',p.name); if(n===null||!n.trim())return;
   const c=prompt('Category အမည် (ရှိပြီးသားအမည်ထည့်ပါ)',catName(p.categoryId)); if(c===null)return;
