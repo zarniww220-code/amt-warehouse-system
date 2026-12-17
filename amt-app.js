@@ -145,7 +145,7 @@ function showProductDetail(id){
     '<textarea id="productNotes" rows="4" placeholder="ကိုယ်ကြိုက်တဲ့ မှတ်ချက်ကို ရေးနိုင်ပါတယ်">'+esc(p.notes||'')+'</textarea>'+
     '<div class="btnrow"><button id="saveProductNotes">မှတ်ချက် သိမ်းမည်</button></div>'+
     '<div class="btnrow"><button class="secondary small" id="togglePriceHistory">Price History ကြည့်ရန် ('+history.length+')</button></div>'+
-    '<div id="productPriceHistory" class="hidden">'+(history.map(h=>'<div class="listItem"><div class="main"><strong>'+(h.old_price===null?'စတင်သတ်မှတ်':Number(h.old_price).toLocaleString('en-US')+' ကျပ်')+' → '+Number(h.new_price).toLocaleString('en-US')+' ကျပ်</strong><div class="sub">'+yangonDate(h.changed_at,true)+'</div></div></div>').join('')||'<div class="sub">ဈေးနှုန်းပြောင်းလဲမှု မရှိသေးပါ။</div>')+'</div>';
+    '<div id="productPriceHistory" class="hidden">'+(history.map(h=>'<div class="listItem"><div class="main"><strong>'+esc(unit(h.unit_id)?.name||'Product ဈေးနှုန်း')+' · '+(h.old_price===null?'စတင်သတ်မှတ်':Number(h.old_price).toLocaleString('en-US')+' ကျပ်')+' → '+Number(h.new_price).toLocaleString('en-US')+' ကျပ်</strong><div class="sub">'+yangonDate(h.changed_at,true)+'</div></div></div>').join('')||'<div class="sub">ဈေးနှုန်းပြောင်းလဲမှု မရှိသေးပါ။</div>')+'</div>';
   $('backProducts').onclick=()=>{$('warehouseProductDetail').classList.add('hidden');$('categoryProducts').classList.remove('hidden');};
   $('editProductPrice').onclick=async()=>{
     const units=activeUnits(p.id);
@@ -313,7 +313,9 @@ function restoreDraft(type){
 $('inMode').onclick=e=>{
   const b=e.target.closest('button[data-mode]');if(!b)return;inMode=b.dataset.mode;
   document.querySelectorAll('#inMode button').forEach(x=>x.classList.toggle('active',x===b));
-  $('supplierFields').classList.toggle('hidden',inMode==='opening');saveDraft('in');
+  $('supplierFields').classList.toggle('hidden',inMode==='opening');
+  document.querySelectorAll('#inLines .lineSupplier').forEach(input=>input.closest('.field')?.classList.toggle('hidden',inMode==='opening'));
+  saveDraft('in');
 };
 $('addInLine').onclick=()=>addLine('inLines','in');
 $('addOutLine').onclick=()=>addLine('outLines','out');
@@ -330,7 +332,9 @@ function review(type){
     return touched&&(!x.productId||!x.unitId||!Number.isFinite(Number(x.qty))||Number(x.qty)<=0);
   });
   if(incomplete)return toast('အချက်အလက်မပြည့်သေးသော ပစ္စည်းလိုင်းရှိပါသည်။ ပြည့်စုံအောင်ဖြည့်ပါ သို့မဟုတ် ဖယ်ရှားပါ။');
-  const lines=mergeLines(getLines(container));if(!lines.length)return toast('ပစ္စည်း၊ Unit၊ Quantity ဖြည့်ပါ');
+  let lines;
+  try{lines=mergeLines(getLines(container));}catch(error){return toast(error.message||'ပစ္စည်းလိုင်းကို ပြန်စစ်ပါ');}
+  if(!lines.length)return toast('ပစ္စည်း၊ Unit၊ Quantity ဖြည့်ပါ');
   const warehouse=type==='in'?$('inWarehouse').value:type==='out'?$('outWarehouse').value:null;
   const from=$('fromWh').value,to=$('toWh').value;
   if(type==='transfer'&&(!from||!to||from===to))return toast('Warehouse နှစ်ခု မတူရပါ');
