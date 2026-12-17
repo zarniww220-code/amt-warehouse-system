@@ -536,10 +536,12 @@ function showHistoryDetail(id,groups){
   const items=groups.get(id)||[];if(!items.length)return;const r=items[0];
   const details=items.map(x=>'<div class="listItem"><div class="main"><strong>'+esc(x.product_name)+'</strong><div class="sub">'+esc(x.unit_name)+' · '+
     (x.operation_type==='TRANSFER'?'From '+x.source_before_quantity+' → '+x.source_after_quantity+' / To '+x.destination_before_quantity+' → '+x.destination_after_quantity:'Before '+x.before_quantity+' → After '+x.after_quantity)+
-    (x.correction_reason?' · '+esc(x.correction_reason):'')+'</div></div><b>'+x.quantity+'</b></div>').join('');
+    (x.correction_reason?' · '+esc(x.correction_reason):'')+
+    (x.operation_type==='STOCK_IN'?' · Supplier: '+esc(x.supplier_name||'—')+' · ရောင်းဈေး: '+(x.selling_price===null||x.selling_price===undefined?'—':Number(x.selling_price).toLocaleString('en-US')+' ကျပ်'):'')+
+    '</div></div><b>'+x.quantity+'</b></div>').join('');
   const meta=r.operation_type==='STOCK_IN'?'<div class="notice">Stock In Date: '+esc(r.transaction_date||'—')+' · Supplier: '+esc(r.supplier_name||'—')+(r.notes?'<br>Notes: '+esc(r.notes):'')+'</div>':'';
   const d=document.createElement('div');d.innerHTML='<div class="card"><h3>Transaction Details</h3><div class="sub">'+yangonDate(r.recorded_at,true)+'</div>'+meta+details+'<button class="secondary" id="closeDetail">ပိတ်မည်</button></div>';
-  $('historyList').prepend(d);$('closeDetail').onclick=()=>d.remove();
+  $('historyList').prepend(d);d.querySelector('#closeDetail').onclick=()=>d.remove();
 }
 $('lowTabs').onclick=e=>{
   const b=e.target.closest('button[data-low]');if(!b)return;
