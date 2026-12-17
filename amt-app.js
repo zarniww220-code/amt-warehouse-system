@@ -500,6 +500,7 @@ async function renderHistory(append = false){
     historyRows=append?historyRows.concat(rows):rows;
     historyOffset+=rows.length;
     renderHistoryView();
+    more.classList.toggle('hidden',rows.length<500);
     more.textContent='နောက်ထပ်မှတ်တမ်းများ ကြည့်ရန်';
   }catch(e){
     if(token===historyRequestToken)list.innerHTML='<div class="empty">History ဖတ်မရပါ။ '+esc(e.message)+'</div>';
