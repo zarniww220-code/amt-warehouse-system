@@ -222,13 +222,23 @@ async function addUnit(id){
 
 function addLine(container,type){
   const el=document.createElement('div'); el.className='lineCard';
-  el.innerHTML='<div class="field"><label>Product</label><select class="lineProduct">'+opt(activeProducts().map(p=>({id:p.id,name:p.name})) )+'</select></div><div class="grid2"><div class="field"><label>Unit</label><select class="lineUnit"><option value="">Product ရွေးပါ</option></select></div><div class="field"><label>Quantity</label><input class="lineQty" type="number" min="0.001" step="0.001" placeholder="0"></div></div><button class="danger small removeLine">ဖယ်ရှားမည်</button>';
+  el.innerHTML='<div class="field"><label>Product</label><select class="lineProduct">'+opt(activeProducts().map(p=>({id:p.id,name:p.name})) )+'</select></div><div class="grid2"><div class="field"><label>Unit</label><select class="lineUnit"><option value="">Product ရွေးပါ</option></select></div><div class="field"><label>Quantity</label><input class="lineQty" type="number" min="0.001" step="0.001" placeholder="0"></div></div>'+(type==='in'?'<div class="grid2"><div class="field"><label>ရောင်းဈေး (ကျပ်)</label><input class="linePrice" type="number" min="0" step="0.01" placeholder="ဈေးနှုန်း"></div><div class="field"><label>Supplier (လိုင်းအလိုက်)</label><input class="lineSupplier" type="text" placeholder="မဖြည့်လည်းရသည်"></div></div>':'')+'<button class="danger small removeLine">ဖယ်ရှားမည်</button>';
   el.querySelector('.lineProduct').onchange=e=>{
     const us=activeUnits(e.target.value);el.querySelector('.lineUnit').innerHTML=opt(us.map(u=>({id:u.id,name:u.name})));
-    if(us.length===1)el.querySelector('.lineUnit').value=us[0].id;saveDraft(type);
+    if(us.length===1)el.querySelector('.lineUnit').value=us[0].id;
+    const selected=unit(el.querySelector('.lineUnit').value);
+    const price=el.querySelector('.linePrice');
+    if(price&&selected&&selected.price!==null&&selected.price!==undefined)price.value=selected.price;
+    saveDraft(type);
   };
-  el.querySelector('.lineUnit').onchange=()=>saveDraft(type);
+  el.querySelector('.lineUnit').onchange=()=>{
+    const selected=unit(el.querySelector('.lineUnit').value),price=el.querySelector('.linePrice');
+    if(price&&selected&&selected.price!==null&&selected.price!==undefined&&!price.value)price.value=selected.price;
+    saveDraft(type);
+  };
   el.querySelector('.lineQty').oninput=()=>saveDraft(type);
+  if(el.querySelector('.linePrice'))el.querySelector('.linePrice').oninput=()=>saveDraft(type);
+  if(el.querySelector('.lineSupplier'))el.querySelector('.lineSupplier').oninput=()=>saveDraft(type);
   el.querySelector('.removeLine').onclick=()=>{el.remove();saveDraft(type);};
   $(container).appendChild(el); return el;
 }
@@ -236,15 +246,31 @@ function readDraftLines(container){
   return [...$(container).querySelectorAll('.lineCard')].map(el=>({
     productId:el.querySelector('.lineProduct').value,
     unitId:el.querySelector('.lineUnit').value,
-    qty:el.querySelector('.lineQty').value
+    qty:el.querySelector('.lineQty').value,
+    sellingPrice:el.querySelector('.linePrice')?.value??'',
+    supplierName:el.querySelector('.lineSupplier')?.value??''
   }));
 }
 function getLines(container){
-  return readDraftLines(container).map(x=>({...x,qty:Number(x.qty)}))
+  return readDraftLines(container).map(x=>({...x,qty:Number(x.qty),sellingPrice:x.sellingPrice===''?null:Number(x.sellingPrice)}))
     .filter(x=>x.productId&&x.unitId&&Number.isFinite(x.qty)&&x.qty>0);
 }
 function mergeLines(lines){
-  const map=new Map();for(const line of lines){const key=line.productId+'|'+line.unitId;if(!map.has(key))map.set(key,{...line});else map.get(key).qty+=line.qty;}return [...map.values()];
+  const map=new Map();
+  for(const line of lines){
+    if(line.sellingPrice!==null&&(!Number.isFinite(line.sellingPrice)||line.sellingPrice<0))throw new Error('ရောင်းဈေး မှန်ကန်စွာ ထည့်ပါ');
+    const key=line.productId+'|'+line.unitId;
+    if(!map.has(key))map.set(key,{...line,supplierNames:line.supplierName?[line.supplierName.trim()]:[]});
+    else{
+      const old=map.get(key);
+      if(old.sellingPrice!==null&&line.sellingPrice!==null&&old.sellingPrice!==line.sellingPrice)throw new Error('Product နဲ့ Unit တူတဲ့ လိုင်းများ၏ ရောင်းဈေး မတူပါ။ တစ်ခုတည်းဖြစ်အောင် ပြင်ပါ။');
+      if(old.sellingPrice===null&&line.sellingPrice!==null)old.sellingPrice=line.sellingPrice;
+      old.qty+=line.qty;
+      const supplier=(line.supplierName||'').trim();
+      if(supplier&&!old.supplierNames.includes(supplier))old.supplierNames.push(supplier);
+    }
+  }
+  return [...map.values()].map(x=>({...x,supplierName:x.supplierNames.join(', ')}));
 }
 function draftId(d){if(!d.operationId)d.operationId=AMT_API.operationId();return d.operationId;}
 function saveDraft(type){
@@ -271,6 +297,8 @@ function restoreDraft(type){
       const el=addLine(container,type);el.querySelector('.lineProduct').value=l.productId;
       el.querySelector('.lineProduct').dispatchEvent(new Event('change'));
       el.querySelector('.lineUnit').value=l.unitId||'';el.querySelector('.lineQty').value=l.qty??'';
+      if(el.querySelector('.linePrice'))el.querySelector('.linePrice').value=l.sellingPrice??'';
+      if(el.querySelector('.lineSupplier'))el.querySelector('.lineSupplier').value=l.supplierName??'';
     }
     if(!d.operationId)draftId(d);
     if(!d.lines || !d.lines.length) addLine(container,type);
@@ -336,7 +364,7 @@ async function confirmTransaction(type,lines,warehouse,from,to){
   const button=$('confirm'+type);button.disabled=true;button.textContent='သိမ်းဆည်းနေပါသည်…';
   try{
     const d=db.drafts[type]||{};const operation_id=draftId(d);
-    const items=lines.map(l=>({product_id:l.productId,unit_id:l.unitId,quantity:l.qty}));
+    const items=lines.map(l=>({product_id:l.productId,unit_id:l.unitId,quantity:l.qty,...(type==='in'?{selling_price:l.sellingPrice,supplier_name:l.supplierName||d.supplier||null}:{})}));
     let result;
     try{
       if(type==='in'&&inMode==='opening')result=await AMT_API.openingStock({operation_id,items:items.map(x=>({...x,warehouse_id:warehouse}))});
