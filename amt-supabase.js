@@ -29,10 +29,10 @@
       client.from('warehouses').select('id,name').order('name'),
       client.from('categories').select('id,name,sort_order,is_archived').order('sort_order').order('name'),
       client.from('products').select('id,name,company,category_id,is_archived,created_at,selling_price,price_updated_at,notes').order('name'),
-      client.from('product_units').select('id,product_id,unit_name,is_archived').order('unit_name'),
+      client.from('product_units').select('id,product_id,unit_name,is_archived,selling_price').order('unit_name'),
       client.from('stock_balances').select('product_id,warehouse_id,unit_id,quantity'),
       client.from('low_stock_settings').select('product_id,warehouse_id,unit_id,threshold'),
-      client.from('product_price_history').select('id,product_id,old_price,new_price,changed_at').order('changed_at',{ascending:false})
+      client.from('product_price_history').select('id,product_id,unit_id,old_price,new_price,changed_at').order('changed_at',{ascending:false})
     ]);
 
     const wh = assertOk(warehouses, 'Warehouse ဖတ်မရပါ');
@@ -60,7 +60,7 @@
           id: u.id,
           name: u.unit_name,
           archived: u.is_archived,
-          price: 0
+          price: u.selling_price === null || u.selling_price === undefined ? (p.selling_price === null ? null : Number(p.selling_price)) : Number(u.selling_price)
         }))
       })),
       balances: bs,
@@ -101,7 +101,9 @@
       p_items: items.map(x => ({
         product_id: x.product_id,
         unit_id: x.unit_id,
-        quantity: x.quantity
+        quantity: x.quantity,
+        supplier_name: x.supplier_name || null,
+        selling_price: x.selling_price === undefined ? null : x.selling_price
       })),
       p_supplier_name: supplier_name || null,
       p_transaction_date: transaction_date,
@@ -110,7 +112,7 @@
   }
 
   async function openingStock({ operation_id, items }) {
-    return assertOk(await client.rpc('record_opening_stock', {
+    const result = assertOk(await client.rpc('record_opening_stock', {
       p_operation_id: operation_id,
       p_items: items.map(x => ({
         product_id: x.product_id,
@@ -119,6 +121,15 @@
         quantity: x.quantity
       }))
     }), 'Opening Stock သိမ်းမရပါ');
+
+    // Stock is idempotent by operation_id. If a price save fails, retrying
+    // the same draft will not duplicate stock and can finish the price updates.
+    for (const item of items) {
+      if (item.selling_price !== undefined && item.selling_price !== null) {
+        await saveUnitPrice(item.product_id, item.unit_id, item.selling_price);
+      }
+    }
+    return result;
   }
 
   async function transfer({ operation_id, from_warehouse_id, to_warehouse_id, items }) {
@@ -163,11 +174,29 @@
     }), 'History ဖတ်မရပါ');
     const ids = [...new Set(rows.map(x => x.record_id).filter(Boolean))];
     if (!ids.length) return rows;
-    const metadata = assertOk(await client.from('stock_records')
-      .select('id,supplier_name,transaction_date,notes')
-      .in('id', ids), 'Stock In အသေးစိတ်ဖတ်မရပါ');
-    const byId = new Map(metadata.map(x => [x.id, x]));
-    return rows.map(x => ({ ...x, ...(byId.get(x.record_id) || {}) }));
+    const [metadata, lineMetadata] = await Promise.all([
+      client.from('stock_records')
+        .select('id,supplier_name,transaction_date,notes')
+        .in('id', ids),
+      client.from('stock_record_items')
+        .select('record_id,product_id,unit_id,warehouse_id,supplier_name,selling_price')
+        .in('record_id', ids)
+    ]);
+    const records = assertOk(metadata, 'Stock In အသေးစိတ်ဖတ်မရပါ');
+    const lines = assertOk(lineMetadata, 'Stock In လိုင်းအသေးစိတ်ဖတ်မရပါ');
+    const byId = new Map(records.map(x => [x.id, x]));
+    const lineKey = x => [x.record_id, x.product_id, x.unit_id, x.warehouse_id || ''].join('|');
+    const byLine = new Map(lines.map(x => [lineKey(x), x]));
+    return rows.map(x => {
+      const record = byId.get(x.record_id) || {};
+      const line = byLine.get(lineKey(x)) || {};
+      return {
+        ...x,
+        ...record,
+        ...line,
+        supplier_name: line.supplier_name || record.supplier_name || null
+      };
+    });
   }
 
   async function lowStock() {
@@ -238,6 +267,17 @@
     );
   }
 
+  async function saveUnitPrice(productId, unitId, sellingPrice) {
+    return assertOk(
+      await client.rpc('save_unit_price', {
+        p_product_id: productId,
+        p_unit_id: unitId,
+        p_selling_price: sellingPrice
+      }),
+      'Unit ရောင်းဈေး သိမ်းမရပါ'
+    );
+  }
+
   async function archiveProduct(productId, archived) {
     return assertOk(
       await client.rpc('set_product_archived', {
@@ -292,6 +332,7 @@
     addUnit,
     updateProduct,
     saveProductDetails,
+    saveUnitPrice,
     archiveProduct,
     archiveUnit,
     saveThreshold
