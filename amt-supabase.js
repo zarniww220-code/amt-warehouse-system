@@ -174,11 +174,24 @@
     }), 'History ဖတ်မရပါ');
     const ids = [...new Set(rows.map(x => x.record_id).filter(Boolean))];
     if (!ids.length) return rows;
-    const metadata = assertOk(await client.from('stock_records')
-      .select('id,supplier_name,transaction_date,notes')
-      .in('id', ids), 'Stock In အသေးစိတ်ဖတ်မရပါ');
-    const byId = new Map(metadata.map(x => [x.id, x]));
-    return rows.map(x => ({ ...x, ...(byId.get(x.record_id) || {}) }));
+    const [metadata, lineMetadata] = await Promise.all([
+      client.from('stock_records')
+        .select('id,supplier_name,transaction_date,notes')
+        .in('id', ids),
+      client.from('stock_record_items')
+        .select('record_id,product_id,unit_id,warehouse_id,supplier_name,selling_price')
+        .in('record_id', ids)
+    ]);
+    const records = assertOk(metadata, 'Stock In အသေးစိတ်ဖတ်မရပါ');
+    const lines = assertOk(lineMetadata, 'Stock In လိုင်းအသေးစိတ်ဖတ်မရပါ');
+    const byId = new Map(records.map(x => [x.id, x]));
+    const lineKey = x => [x.record_id, x.product_id, x.unit_id, x.warehouse_id || ''].join('|');
+    const byLine = new Map(lines.map(x => [lineKey(x), x]));
+    return rows.map(x => ({
+      ...x,
+      ...(byId.get(x.record_id) || {}),
+      ...(byLine.get(lineKey(x)) || {})
+    }));
   }
 
   async function lowStock() {
