@@ -13,7 +13,7 @@ on:
       - ".github/workflows/build-android-user-app.yml"
   push:
     branches:
-      - main
+      - "**"
     paths:
       - "android-user-app/**"
       - "user.html"
