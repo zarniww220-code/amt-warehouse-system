@@ -1,6 +1,7 @@
 -- AMT Warehouse: per-Unit selling price and Stock In line details.
--- Review and apply only after the integration branch has passed tests.
--- This file intentionally does not change grants, RLS, or the no-login access model.
+-- Reviewed against the live AMT schema on 2026-12-17.
+-- This migration changes only the two RPC function bodies.
+-- It intentionally does not change tables, grants, RLS, or the no-login access model.
 
 CREATE OR REPLACE FUNCTION public.save_unit_price(
   p_product_id uuid,
@@ -14,6 +15,7 @@ SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
   v_old_price numeric(14,2);
+  v_new_price numeric(14,2);
   v_changed_at timestamptz;
 BEGIN
   IF p_product_id IS NULL OR p_unit_id IS NULL OR p_selling_price IS NULL THEN
@@ -22,6 +24,8 @@ BEGIN
   IF p_selling_price < 0 OR p_selling_price::text IN ('NaN','Infinity','-Infinity') THEN
     RAISE EXCEPTION 'ရောင်းဈေးသည် အနုတ်မဖြစ်ရပါ';
   END IF;
+
+  v_new_price := p_selling_price;
 
   SELECT pu.selling_price
     INTO v_old_price
@@ -37,17 +41,18 @@ BEGIN
     RAISE EXCEPTION 'Active Product / Unit မတွေ့ပါ';
   END IF;
 
-  IF v_old_price IS DISTINCT FROM p_selling_price THEN
+  IF v_old_price IS DISTINCT FROM v_new_price THEN
     v_changed_at := now();
     INSERT INTO public.product_price_history(
       product_id, unit_id, old_price, new_price, changed_at
     ) VALUES (
-      p_product_id, p_unit_id, v_old_price, p_selling_price, v_changed_at
+      p_product_id, p_unit_id, v_old_price, v_new_price, v_changed_at
     );
 
     UPDATE public.product_units
-    SET selling_price = p_selling_price
-    WHERE id = p_unit_id;
+    SET selling_price = v_new_price
+    WHERE id = p_unit_id
+      AND product_id = p_product_id;
   ELSE
     SELECT max(changed_at) INTO v_changed_at
     FROM public.product_price_history
@@ -58,7 +63,7 @@ BEGIN
     'success', true,
     'product_id', p_product_id,
     'unit_id', p_unit_id,
-    'selling_price', p_selling_price,
+    'selling_price', v_new_price,
     'price_updated_at', v_changed_at
   );
 END;
@@ -105,11 +110,12 @@ BEGIN
   END IF;
 
   IF EXISTS (
-    SELECT 1 FROM jsonb_array_elements(p_items) x
-    WHERE NULLIF(btrim(x->>'selling_price'), '') IS NOT NULL
+    SELECT 1
+    FROM jsonb_to_recordset(p_items) AS x(selling_price numeric)
+    WHERE x.selling_price IS NOT NULL
       AND (
-        (x->>'selling_price')::numeric < 0
-        OR (x->>'selling_price')::numeric::text IN ('NaN','Infinity','-Infinity')
+        x.selling_price < 0
+        OR x.selling_price::text IN ('NaN','Infinity','-Infinity')
       )
   ) THEN
     RAISE EXCEPTION 'ရောင်းဈေးသည် အနုတ်မဖြစ်ရပါ';
@@ -136,15 +142,13 @@ BEGIN
         )
         ORDER BY x.product_id, x.unit_id
       )
-      FROM (
-        SELECT
-          (value->>'product_id')::uuid AS product_id,
-          (value->>'unit_id')::uuid AS unit_id,
-          (value->>'quantity')::numeric AS quantity,
-          value->>'supplier_name' AS supplier_name,
-          NULLIF(value->>'selling_price', '')::numeric AS selling_price
-        FROM jsonb_array_elements(p_items)
-      ) x
+      FROM jsonb_to_recordset(p_items) AS x(
+        product_id uuid,
+        unit_id uuid,
+        quantity numeric,
+        supplier_name text,
+        selling_price numeric
+      )
     )
   )::text) INTO v_fingerprint;
 
@@ -178,7 +182,8 @@ BEGIN
     RAISE EXCEPTION 'This operation ID was already saved with different Stock In details';
   END IF;
 
-  FOR v_item IN SELECT value FROM jsonb_array_elements(p_items)
+  FOR v_item IN
+    SELECT e.value FROM jsonb_array_elements(p_items) AS e(value)
   LOOP
     v_product_id := (v_item->>'product_id')::uuid;
     v_unit_id := (v_item->>'unit_id')::uuid;
