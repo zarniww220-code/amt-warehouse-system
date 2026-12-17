@@ -187,11 +187,16 @@
     const byId = new Map(records.map(x => [x.id, x]));
     const lineKey = x => [x.record_id, x.product_id, x.unit_id, x.warehouse_id || ''].join('|');
     const byLine = new Map(lines.map(x => [lineKey(x), x]));
-    return rows.map(x => ({
-      ...x,
-      ...(byId.get(x.record_id) || {}),
-      ...(byLine.get(lineKey(x)) || {})
-    }));
+    return rows.map(x => {
+      const record = byId.get(x.record_id) || {};
+      const line = byLine.get(lineKey(x)) || {};
+      return {
+        ...x,
+        ...record,
+        ...line,
+        supplier_name: line.supplier_name || record.supplier_name || null
+      };
+    });
   }
 
   async function lowStock() {
