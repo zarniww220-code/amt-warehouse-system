@@ -228,12 +228,12 @@ function addLine(container,type){
     if(us.length===1)el.querySelector('.lineUnit').value=us[0].id;
     const selected=unit(el.querySelector('.lineUnit').value);
     const price=el.querySelector('.linePrice');
-    if(price&&selected&&selected.price!==null&&selected.price!==undefined)price.value=selected.price;
+    if(price)price.value=selected&&selected.price!==null&&selected.price!==undefined?selected.price:'';
     saveDraft(type);
   };
   el.querySelector('.lineUnit').onchange=()=>{
     const selected=unit(el.querySelector('.lineUnit').value),price=el.querySelector('.linePrice');
-    if(price&&selected&&selected.price!==null&&selected.price!==undefined&&!price.value)price.value=selected.price;
+    if(price)price.value=selected&&selected.price!==null&&selected.price!==undefined?selected.price:'';
     saveDraft(type);
   };
   el.querySelector('.lineQty').oninput=()=>saveDraft(type);
@@ -360,7 +360,7 @@ function review(type){
   const inDetails=type==='in'&&inMode==='supplier'?'<div class="notice">Stock In Date: '+esc(db.drafts.in?.date||$('inDate').value)+' · Supplier: '+esc(db.drafts.in?.supplier||'—')+(db.drafts.in?.notes?' · Notes: '+esc(db.drafts.in.notes):'')+'</div>':'';
   $(target).innerHTML='<div class="card"><h3>Confirm မလုပ်မီ စစ်ဆေးရန်</h3><div class="sub">'+title+' · '+place+'</div>'+inDetails+
 
-    lines.map(l=>'<div class="listItem"><div class="main"><strong>'+esc(product(l.productId).name)+'</strong><div class="sub">'+esc(unit(l.unitId).name)+'</div></div><b>'+l.qty+'</b></div>').join('')+
+    lines.map(l=>'<div class="listItem"><div class="main"><strong>'+esc(product(l.productId).name)+'</strong><div class="sub">'+esc(unit(l.unitId).name)+'</div>'+(type==='in'?'<div class="sub">ရောင်းဈေး: '+(l.sellingPrice===null?'မသတ်မှတ်ရသေး':Number(l.sellingPrice).toLocaleString('en-US')+' ကျပ်')+' · Supplier: '+esc(l.supplierName||db.drafts.in?.supplier||'—')+'</div>':'')+'</div><b>'+l.qty+'</b></div>').join('')+
     '<div class="btnrow"><button id="confirm'+type+'">Confirm & Save</button><button class="secondary" id="cancel'+type+'">ပြန်ပြင်မည်</button></div></div>';
   $('cancel'+type).onclick=()=>$(target).innerHTML='';
   $('confirm'+type).onclick=()=>confirmTransaction(type,lines,warehouse,from,to);
