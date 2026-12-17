@@ -317,7 +317,16 @@ async function saveBulkProducts(){
           if(u.unitId)continue;
           const found=existingProduct.units.find(x=>!x.archived&&x.name.trim().toLocaleLowerCase()===u.name.trim().toLocaleLowerCase());
           if(found){u.unitId=found.id;saveBulkProductDraft();continue;}
-          await AMT_API.addUnit(p.productId,u.name.trim());
+          const createdUnit=await AMT_API.addUnit(p.productId,u.name.trim());
+          u.unitId=createdUnit?.unit_id||createdUnit?.id||null;
+          saveBulkProductDraft();
+          if(!u.unitId){
+            await refreshData();
+            existingProduct=product(p.productId);
+            const resolved=existingProduct?.units.find(x=>!x.archived&&x.name.trim().toLocaleLowerCase()===u.name.trim().toLocaleLowerCase());
+            if(!resolved)throw new Error('Unit သိမ်းပြီးသော ID ကို အတည်မပြုနိုင်ပါ။ ထပ်မဖန်တီးဘဲ စစ်ဆေးရန် ရပ်ထားပါသည်။');
+            u.unitId=resolved.id;saveBulkProductDraft();
+          }
         }
         await refreshData();
         existingProduct=product(p.productId);
