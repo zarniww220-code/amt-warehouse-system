@@ -438,23 +438,28 @@ $('confirmAdjustment').onclick=async()=>{
   const [pid,unitId]=($('adjustProduct').value||'|').split('|'),wid=$('balanceWh').value;
   const qty=Number($('adjustQty').value),reason=$('adjustReason').value.trim();
   if(!pid||!unitId||!wid||!Number.isFinite(qty)||qty<=0||!reason)return toast('Product, Quantity နှင့် အကြောင်းပြချက်ဖြည့်ပါ');
-  const before=balance(pid,unitId,wid),target=$('adjustDirection').value==='increase'?before+qty:before-qty;
-  if(target<0)return toast('လက်ကျန်ထက် ပိုလျော့၍မရပါ');
-  const payloadKey=[pid,unitId,wid,target,reason].join('|');let pending;
+  const before=balance(pid,unitId,wid),direction=$('adjustDirection').value;
+  const intentKey=[pid,unitId,wid,direction,qty,reason].join('|');let pending;
   try{pending=JSON.parse(localStorage.getItem('amt_adjust_pending_v1')||'null');}catch{}
-  if(pending&&pending.payloadKey!==payloadKey)return toast('ယခင် Adjustment အခြေအနေ မသေချာသေးပါ။ မူလအချက်အလက်အတိုင်း အရင် Retry လုပ်ပါ။');
-  if(!pending)pending={payloadKey,operationId:AMT_API.operationId()};
-  localStorage.setItem('amt_adjust_pending_v1',JSON.stringify(pending));
+  if(pending&&pending.intentKey!==intentKey)return toast('ယခင် Adjustment အခြေအနေ မသေချာသေးပါ။ မူလ Product၊ Quantity၊ အကြောင်းပြချက်အတိုင်း ပြန်ရွေးပြီး Retry လုပ်ပါ။');
+  if(!pending){
+    const target=direction==='increase'?before+qty:before-qty;
+    if(target<0)return toast('လက်ကျန်ထက် ပိုလျော့၍မရပါ');
+    pending={intentKey,before,target,operationId:AMT_API.operationId()};
+    localStorage.setItem('amt_adjust_pending_v1',JSON.stringify(pending));
+  }
   const button=$('confirmAdjustment');button.disabled=true;
   try{
-    let result;
-    try{result=await AMT_API.correctStock({operation_id:pending.operationId,warehouse_id:wid,items:[{product_id:pid,unit_id:unitId,quantity:target}],reason});}
-    catch(rpcError){throw rpcError;}
+    // If the first request committed but its response was lost, reuse the exact
+    // saved target and operation ID so the server can return its duplicate result.
+    const existing=await AMT_API.operationStatus(pending.operationId);
+    if(!existing&&before!==pending.before)return toast('အခြားလုပ်ဆောင်မှုကြောင့် လက်ကျန်ပြောင်းသွားပါပြီ။ လက်ရှိလက်ကျန်ကို ပြန်စစ်ပြီး Adjustment အသစ်စတင်ပါ။');
+    const result=await AMT_API.correctStock({operation_id:pending.operationId,warehouse_id:wid,items:[{product_id:pid,unit_id:unitId,quantity:pending.target}],reason});
     if(!result?.success)throw new Error('Server အတည်ပြုချက် မရရှိပါ။');
     localStorage.removeItem('amt_adjust_pending_v1');$('adjustQty').value='';$('adjustReason').value='';
     const refreshed=await refreshAfterCommit();
     renderBalance();
-    toast(refreshed?'Adjustment သိမ်းပြီးပါပြီ။':'Adjustment ကို Server မှ သိမ်းပြီးပါပြီ။ Data ပြန်ရယူရန် Internet စစ်ဆေးပါ။');
+    toast(result.duplicate?'ဒီ Adjustment ကို ယခင်က သိမ်းပြီးသားဖြစ်ပါသည်။':(refreshed?'Adjustment သိမ်းပြီးပါပြီ။':'Adjustment ကို Server မှ သိမ်းပြီးပါပြီ။ Data ပြန်ရယူရန် Internet စစ်ဆေးပါ။'));
   }catch(e){fail(e);}finally{button.disabled=false;}
 };
 
