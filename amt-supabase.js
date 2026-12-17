@@ -112,7 +112,7 @@
   }
 
   async function openingStock({ operation_id, items }) {
-    return assertOk(await client.rpc('record_opening_stock', {
+    const result = assertOk(await client.rpc('record_opening_stock', {
       p_operation_id: operation_id,
       p_items: items.map(x => ({
         product_id: x.product_id,
@@ -121,6 +121,15 @@
         quantity: x.quantity
       }))
     }), 'Opening Stock သိမ်းမရပါ');
+
+    // Stock is idempotent by operation_id. If a price save fails, retrying
+    // the same draft will not duplicate stock and can finish the price updates.
+    for (const item of items) {
+      if (item.selling_price !== undefined && item.selling_price !== null) {
+        await saveUnitPrice(item.product_id, item.unit_id, item.selling_price);
+      }
+    }
+    return result;
   }
 
   async function transfer({ operation_id, from_warehouse_id, to_warehouse_id, items }) {
