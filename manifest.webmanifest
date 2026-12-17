@@ -10,6 +10,11 @@
   "background_color": "#101010",
   "theme_color": "#101010",
   "icons": [
-    {"src":"./amt-user-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+    {
+      "src": "./amt-user-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }
