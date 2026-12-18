@@ -30,21 +30,15 @@ async function loadData(){
  data={warehouses:w.data,categories:c.data,products:p.data,units:u.data,balances:b.data};
  saveSnapshot();$('updatedText').textContent='Updated '+dateTime(new Date().toISOString());setStatus(true,'Online · နောက်ဆုံးစာရင်းကို ရယူပြီးပါပြီ');renderHome();
 }
-function warehouseTotals(wid){
- const unitNames=new Map(data.units.filter(u=>!u.is_archived).map(u=>[u.id,u.unit_name]));
- const totals=new Map();
- data.balances.filter(row=>row.warehouse_id===wid&&unitNames.has(row.unit_id)).forEach(row=>{
-  const name=unitNames.get(row.unit_id);
-  totals.set(name,(totals.get(name)||0)+Number(row.quantity||0));
- });
- return [...totals.entries()].filter(([,qty])=>qty!==0).sort((a,b)=>a[0].localeCompare(b[0],'my'));
+function warehouseTotalQuantity(wid){
+ return data.balances
+  .filter(row=>row.warehouse_id===wid)
+  .reduce((total,row)=>total+Number(row.quantity||0),0);
 }
 function renderHome(){
  $('warehouseList').innerHTML=data.warehouses.map(w=>{
-  const totals=warehouseTotals(w.id);
-  const summary=totals.length
-   ?'<span class="warehouseTotals">'+totals.map(([unit,qty])=>'<span class="warehouseTotal"><b>'+Number(qty).toLocaleString('en-US')+'</b><small>'+esc(unit)+'</small></span>').join('')+'</span>'
-   :'<span class="hint">လက်ကျန်စာရင်း မရှိသေးပါ</span>';
+  const total=warehouseTotalQuantity(w.id);
+  const summary='<span class="warehouseTotals"><span class="warehouseTotal"><b>'+Number(total).toLocaleString('en-US')+'</b><small>စုစုပေါင်း</small></span></span>';
   return '<button class="warehouse" data-open-wh="'+esc(w.id)+'"><span class="name">'+esc(w.name)+'</span>'+summary+'</button>';
  }).join('')||'<div class="empty">Warehouse မရှိပါ။</div>';
 }
