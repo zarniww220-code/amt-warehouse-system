@@ -30,10 +30,22 @@ async function loadData(){
  data={warehouses:w.data,categories:c.data,products:p.data,units:u.data,balances:b.data};
  saveSnapshot();$('updatedText').textContent='Updated '+dateTime(new Date().toISOString());setStatus(true,'Online · နောက်ဆုံးစာရင်းကို ရယူပြီးပါပြီ');renderHome();
 }
+function warehouseTotals(wid){
+ const unitNames=new Map(data.units.filter(u=>!u.is_archived).map(u=>[u.id,u.unit_name]));
+ const totals=new Map();
+ data.balances.filter(row=>row.warehouse_id===wid&&unitNames.has(row.unit_id)).forEach(row=>{
+  const name=unitNames.get(row.unit_id);
+  totals.set(name,(totals.get(name)||0)+Number(row.quantity||0));
+ });
+ return [...totals.entries()].filter(([,qty])=>qty!==0).sort((a,b)=>a[0].localeCompare(b[0],'my'));
+}
 function renderHome(){
  $('warehouseList').innerHTML=data.warehouses.map(w=>{
-  const count=data.categories.filter(c=>!c.is_archived&&visibleProducts(w.id).some(p=>p.category_id===c.id)).length;
-  return '<button class="warehouse" data-open-wh="'+esc(w.id)+'"><span class="ico">⌂</span><span class="name">'+esc(w.name)+'</span><span class="hint">'+count+' Categories</span><span class="arrow">ဖွင့်ကြည့်ရန် ›</span></button>';
+  const totals=warehouseTotals(w.id);
+  const summary=totals.length
+   ?'<span class="warehouseTotals">'+totals.map(([unit,qty])=>'<span class="warehouseTotal"><b>'+Number(qty).toLocaleString('en-US')+'</b><small>'+esc(unit)+'</small></span>').join('')+'</span>'
+   :'<span class="hint">လက်ကျန်စာရင်း မရှိသေးပါ</span>';
+  return '<button class="warehouse" data-open-wh="'+esc(w.id)+'"><span class="name">'+esc(w.name)+'</span>'+summary+'</button>';
  }).join('')||'<div class="empty">Warehouse မရှိပါ။</div>';
 }
 function showWarehouse(id){
@@ -43,13 +55,8 @@ function showWarehouse(id){
  $('warehouseSearch').value='';$('categoryList').classList.remove('hidden');$('productList').classList.add('hidden');$('productDetail').classList.add('hidden');renderCategories();
 }
 function renderCategories(){
- const products=visibleProducts(selectedWarehouse);
- const cats=data.categories.filter(c=>!c.is_archived&&products.some(p=>p.category_id===c.id));
- if(!cats.length){$('categoryList').innerHTML='<div class="empty">ဒီဂိုဒေါင်တွင် Category မရှိသေးပါ။</div>';return;}
- $('categoryList').innerHTML='<div class="categoryGrid">'+cats.map(c=>{
-  const n=products.filter(p=>p.category_id===c.id).length;
-  return '<button class="categoryCard" data-open-cat="'+esc(c.id)+'"><strong>'+esc(c.name)+'</strong><span>'+n+' Products · ကြည့်ရန် ›</span></button>';
- }).join('')+'</div>';
+ const cats=data.categories.filter(c=>!c.is_archived&&visibleProducts(selectedWarehouse).some(p=>p.category_id===c.id));
+ $('categoryList').innerHTML=cats.map(c=>{const n=visibleProducts(selectedWarehouse).filter(p=>p.category_id===c.id).length;return '<div class="item"><div class="itemMain"><strong>'+esc(c.name)+'</strong><div class="sub">'+n+' Products</div></div><button class="secondary small" data-open-cat="'+esc(c.id)+'">ကြည့်ရန် ›</button></div>';}).join('')||'<div class="empty">ဒီဂိုဒေါင်တွင် Category မရှိသေးပါ။</div>';
 }
 function showCategory(id){
  selectedCategory=id;$('categoryList').classList.add('hidden');$('productDetail').classList.add('hidden');$('productList').classList.remove('hidden');renderProducts();
