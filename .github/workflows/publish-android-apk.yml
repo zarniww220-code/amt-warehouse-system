@@ -49,6 +49,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create amt-warehouse-user-v1.0.0 android-user-app/android/app/build/outputs/apk/debug/app-debug.apk \
-            --title "AMT Warehouse Android v1.0.0 (Debug)" \
-            --notes "Public download of the AMT Warehouse Android debug APK. This is a debug build for testing, not a Play Store release. Device installation and real-device testing have not yet been confirmed."
+          gh release create amt-warehouse-user-v1.0.1 android-user-app/android/app/build/outputs/apk/debug/app-debug.apk \
+            --title "AMT Warehouse Android v1.0.1 (Debug)" \
+            --notes "Updated public debug APK built from the main branch with Android hardware Back navigation support through Product Detail, Product List, Category, and Warehouse screens. This is a debug build for testing, not a release-signed Play Store build. Automated build succeeded; real-device testing of the Back-button fix is still pending."
