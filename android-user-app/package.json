@@ -1,0 +1,18 @@
+{
+  "name": "amt-warehouse-user-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Standalone Android app wrapper for the read-only AMT Warehouse User App",
+  "scripts": {
+    "prepare:web": "node scripts/prepare-web.mjs",
+    "build:android": "npm run prepare:web && npx cap add android && npx cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@supabase/supabase-js": "^2.120.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.0.0"
+  }
+}
