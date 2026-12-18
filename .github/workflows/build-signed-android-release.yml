@@ -46,14 +46,13 @@ jobs:
             echo "::error::Missing GitHub Actions secret AMT_ANDROID_KEYSTORE_BASE64"
             exit 1
           fi
-          mkdir -p android-user-app/android/app
-          printf '%s' "${AMT_ANDROID_KEYSTORE_BASE64}" | base64 --decode > android-user-app/android/app/amt-release-key.p12
-          test -s android-user-app/android/app/amt-release-key.p12
+          printf '%s' "${AMT_ANDROID_KEYSTORE_BASE64}" | base64 --decode > "$RUNNER_TEMP/amt-release-key.p12"
+          test -s "$RUNNER_TEMP/amt-release-key.p12"
 
       - name: Build signed Release APK
         working-directory: android-user-app
         env:
-          ANDROID_KEYSTORE_PATH: android/app/amt-release-key.p12
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/amt-release-key.p12
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.AMT_ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.AMT_ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.AMT_ANDROID_KEY_PASSWORD }}
@@ -74,4 +73,4 @@ jobs:
 
       - name: Remove signing key from runner
         if: always()
-        run: rm -f android-user-app/android/app/amt-release-key.p12
+        run: rm -f "$RUNNER_TEMP/amt-release-key.p12"
