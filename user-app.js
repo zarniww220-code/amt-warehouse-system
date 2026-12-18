@@ -124,6 +124,8 @@ function searchAll(q){
 $('refreshButton').addEventListener('click',refreshNow);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshNow();});
 document.addEventListener('click',e=>{
+ const dashboardCat=e.target.closest('[data-open-dashboard-cat]');
+ if(dashboardCat){showWarehouse(dashboardCat.dataset.openDashboardWh);showCategory(dashboardCat.dataset.openDashboardCat);return;}
  const wh=e.target.closest('[data-open-wh]');if(wh)return showWarehouse(wh.dataset.openWh);
  const cat=e.target.closest('[data-open-cat]');if(cat)return showCategory(cat.dataset.openCat);
  const prod=e.target.closest('[data-open-product]');if(prod)return showProduct(prod.dataset.openProduct);
