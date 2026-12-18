@@ -43,22 +43,9 @@ html = html.replace(
   '<script src="./supabase.js"></script>'
 );
 html = html.replace(
-  '<section class="installCard" id="installCard">',
-  '<section class="installCard hidden" id="installCard">'
-);
-html = html.replace(
   '<link rel="manifest" href="./manifest.webmanifest">',
   ''
 );
-html = html.replace(
-  '<script src="./user-app.js"></script>',
-  '<link rel="stylesheet" href="./android-app.css">\n<script src="./user-app.js"></script>'
-);
 fs.writeFileSync(indexPath, html);
-
-fs.writeFileSync(
-  path.join(webDir, 'android-app.css'),
-  '/* Native Android shell: hide browser/PWA installation instructions. */\n.installCard{display:none!important;}\n'
-);
 
 console.log('Prepared bundled AMT Warehouse User App assets.');
