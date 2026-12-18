@@ -7,6 +7,26 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let data={warehouses:[],categories:[],products:[],units:[],balances:[]};
 let selectedWarehouse=null,selectedCategory=null,selectedProduct=null;
+
+// Keep Android/WebView browser history aligned with the in-app screen stack.
+// Capacitor's default Android Back handling returns through WebView history
+// before exiting the app, so no native plugin or permission change is needed.
+function pushNavigationState(){
+ const state={amtWarehouseView:true,warehouse:selectedWarehouse,category:selectedCategory,product:selectedProduct};
+ const current=history.state;
+ if(current?.amtWarehouseView&&current.warehouse===state.warehouse&&current.category===state.category&&current.product===state.product)return;
+ history.pushState(state,'','#'+(state.product?'product':state.category?'category':state.warehouse?'warehouse':'home'));
+}
+function restoreNavigationState(state){
+ if(!state?.amtWarehouseView){
+  selectedWarehouse=null;selectedCategory=null;selectedProduct=null;
+ }else{
+  selectedWarehouse=state.warehouse||null;
+  selectedCategory=state.category||null;
+  selectedProduct=state.product||null;
+ }
+ renderCurrentView();
+}
 const client=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 function balance(pid,uid,wid){const row=data.balances.find(x=>x.product_id===pid&&x.unit_id===uid&&x.warehouse_id===wid);return row?Number(row.quantity||0):null;}
 function productInWarehouse(p,wid){return data.balances.some(x=>x.product_id===p.id&&x.warehouse_id===wid);}
@@ -56,7 +76,7 @@ function renderDashboardCategories(){
  $('dashboardCategoryList').innerHTML=rows.join('')||'<div class="empty">Product ရှိသော Category မရှိသေးပါ။</div>';
 }
 function showWarehouse(id){
- selectedWarehouse=id;selectedCategory=null;selectedProduct=null;
+ selectedWarehouse=id;selectedCategory=null;selectedProduct=null;pushNavigationState();
  const w=data.warehouses.find(x=>x.id===id);$('warehouseTitle').textContent=w?.name||'WAREHOUSE';
  $('home').classList.add('hidden');$('warehousePage').classList.remove('hidden');
  $('warehouseSearch').value='';$('categoryList').classList.remove('hidden');$('productList').classList.add('hidden');$('productDetail').classList.add('hidden');renderCategories();
@@ -66,7 +86,7 @@ function renderCategories(){
  $('categoryList').innerHTML=cats.map(c=>{const n=visibleProducts(selectedWarehouse).filter(p=>p.category_id===c.id).length;return '<div class="item"><div class="itemMain"><strong>'+esc(c.name)+'</strong><div class="sub">'+n+' Products</div></div><button class="secondary small" data-open-cat="'+esc(c.id)+'">ကြည့်ရန် ›</button></div>';}).join('')||'<div class="empty">ဒီဂိုဒေါင်တွင် Category မရှိသေးပါ။</div>';
 }
 function showCategory(id){
- selectedCategory=id;$('categoryList').classList.add('hidden');$('productDetail').classList.add('hidden');$('productList').classList.remove('hidden');renderProducts();
+ selectedCategory=id;selectedProduct=null;pushNavigationState();$('categoryList').classList.add('hidden');$('productDetail').classList.add('hidden');$('productList').classList.remove('hidden');renderProducts();
 }
 function renderProducts(){
  const q=$('warehouseSearch').value.trim().toLowerCase();
@@ -75,7 +95,7 @@ function renderProducts(){
  (rows.length?rows.map(p=>'<div class="item"><div class="itemMain"><strong>'+esc(p.name)+'</strong><div class="price">'+esc(price(p))+'</div></div><button class="secondary small" data-open-product="'+esc(p.id)+'">အသေးစိတ်</button></div>').join(''):'<div class="empty">Product မရှိပါ။</div>');
 }
 function showProduct(id){
- selectedProduct=id;const p=data.products.find(x=>x.id===id);if(!p)return;
+ selectedProduct=id;const p=data.products.find(x=>x.id===id);if(!p)return;pushNavigationState();
  const units=activeUnits(id).filter(u=>balance(id,u.id,selectedWarehouse)!==null);
  $('productList').classList.add('hidden');$('productDetail').classList.remove('hidden');
  $('productDetail').innerHTML='<div class="item"><button class="back small" id="backProducts">‹ Product များ</button></div>'+
@@ -85,6 +105,8 @@ function showProduct(id){
  '<div class="sectionTitle">မှတ်ချက် / ဖော်ပြချက်</div><div class="note">'+(p.notes?esc(p.notes):'မှတ်ချက်မရှိပါ။')+'</div>';
 }
 function renderCurrentView(){
+ $('home').classList.toggle('hidden',!!selectedWarehouse);
+ $('warehousePage').classList.toggle('hidden',!selectedWarehouse);
  if(selectedWarehouse&&!data.warehouses.some(w=>w.id===selectedWarehouse)){
   selectedWarehouse=null;selectedCategory=null;selectedProduct=null;
   $('warehousePage').classList.add('hidden');$('home').classList.remove('hidden');
@@ -129,10 +151,10 @@ document.addEventListener('click',e=>{
  const wh=e.target.closest('[data-open-wh]');if(wh)return showWarehouse(wh.dataset.openWh);
  const cat=e.target.closest('[data-open-cat]');if(cat)return showCategory(cat.dataset.openCat);
  const prod=e.target.closest('[data-open-product]');if(prod)return showProduct(prod.dataset.openProduct);
- if(e.target.id==='backHome'){selectedWarehouse=null;selectedCategory=null;selectedProduct=null;$('warehousePage').classList.add('hidden');$('home').classList.remove('hidden');}
- if(e.target.id==='backCategories'){selectedCategory=null;selectedProduct=null;$('productList').classList.add('hidden');$('categoryList').classList.remove('hidden');}
- if(e.target.id==='backProducts'){selectedProduct=null;$('productDetail').classList.add('hidden');$('productList').classList.remove('hidden');}
+ if(e.target.id==='backHome'||e.target.id==='backCategories'||e.target.id==='backProducts'){if(history.state?.amtWarehouseView)history.back();else restoreNavigationState({amtWarehouseView:true,warehouse:e.target.id==='backHome'?null:selectedWarehouse,category:e.target.id==='backProducts'?selectedCategory:null,product:null});}
 });
+window.addEventListener('popstate',event=>restoreNavigationState(event.state));
+history.replaceState({amtWarehouseView:true,warehouse:null,category:null,product:null},'','#home');
 $('warehouseSearch').addEventListener('input',()=>{if(!$('productList').classList.contains('hidden'))renderProducts();});
 $('globalSearch').addEventListener('input',e=>searchAll(e.target.value.trim().toLowerCase()));
 (async()=>{

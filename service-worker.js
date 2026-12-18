@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME='amt-user-pwa-v6';
+const CACHE_NAME='amt-user-pwa-v7';
 const CACHE_PREFIX='amt-user-pwa-';
 const APP_SHELL=['./user.html','./user-app.js','./manifest.webmanifest','./amt-user-icon.svg'];
 
