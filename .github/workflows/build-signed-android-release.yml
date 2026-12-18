@@ -54,8 +54,8 @@ jobs:
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/amt-release-key.p12
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.AMT_ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.AMT_ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.AMT_ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: amt-warehouse-release
+          ANDROID_KEY_PASSWORD: ${{ secrets.AMT_ANDROID_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
           test -n "${ANDROID_KEYSTORE_PASSWORD}"
