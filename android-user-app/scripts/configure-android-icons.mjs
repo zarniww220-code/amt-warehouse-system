@@ -11,6 +11,9 @@ for (const dir of ["drawable", "mipmap-anydpi", "mipmap-anydpi-v26"]) {
   fs.mkdirSync(path.join(resDir, dir), { recursive: true });
 }
 
+// Match the existing amt-user-icon.svg geometry and colors exactly.
+// Adaptive-icon foreground uses the Android safe area; the source mark
+// already fits within that area, so no extra scaling is applied.
 const background = `<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
@@ -23,12 +26,10 @@ const foreground = `<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="512" android:viewportHeight="512">
-    <group android:scaleX="0.86" android:scaleY="0.86" android:pivotX="256" android:pivotY="256">
-        <path android:fillColor="#202020" android:strokeColor="#F5C542"
-            android:strokeWidth="18" android:pathData="M118,76h276c23,0 42,19 42,42v276c0,23 -19,42 -42,42h-276c-23,0 -42,-19 -42,-42v-276c0,-23 19,-42 42,-42z"/>
-        <path android:fillColor="#F5C542"
-            android:pathData="M160,164h192v36h-192z M160,238h192v36h-192z M160,312h120v36h-120z M326,304h38v44h-38z"/>
-    </group>
+    <path android:fillColor="#202020" android:strokeColor="#F5C542"
+        android:strokeWidth="18" android:pathData="M118,76h276a42,42 0,0 1,42 42v276a42,42 0,0 1,-42 42h-276a42,42 0,0 1,-42 -42v-276a42,42 0,0 1,42 -42z"/>
+    <path android:fillColor="#F5C542"
+        android:pathData="M160,164h192v36h-192z M160,238h192v36h-192z M160,312h120v36h-120z M326,304h38v44h-38z"/>
 </vector>
 `;
 
@@ -45,12 +46,10 @@ const legacy = `<?xml version="1.0" encoding="utf-8"?>
     android:width="48dp" android:height="48dp"
     android:viewportWidth="512" android:viewportHeight="512">
     <path android:fillColor="#101010" android:pathData="M0,0h512v512h-512z"/>
-    <group android:scaleX="0.86" android:scaleY="0.86" android:pivotX="256" android:pivotY="256">
-        <path android:fillColor="#202020" android:strokeColor="#F5C542"
-            android:strokeWidth="18" android:pathData="M118,76h276c23,0 42,19 42,42v276c0,23 -19,42 -42,42h-276c-23,0 -42,-19 -42,-42v-276c0,-23 19,-42 42,-42z"/>
-        <path android:fillColor="#F5C542"
-            android:pathData="M160,164h192v36h-192z M160,238h192v36h-192z M160,312h120v36h-120z M326,304h38v44h-38z"/>
-    </group>
+    <path android:fillColor="#202020" android:strokeColor="#F5C542"
+        android:strokeWidth="18" android:pathData="M118,76h276a42,42 0,0 1,42 42v276a42,42 0,0 1,-42 42h-276a42,42 0,0 1,-42 -42v-276a42,42 0,0 1,42 -42z"/>
+    <path android:fillColor="#F5C542"
+        android:pathData="M160,164h192v36h-192z M160,238h192v36h-192z M160,312h120v36h-120z M326,304h38v44h-38z"/>
 </vector>
 `;
 
@@ -68,4 +67,4 @@ if (!manifest.includes('android:icon="@mipmap/ic_launcher"')) {
 if (!manifest.includes('android:roundIcon="@mipmap/ic_launcher_round"')) {
   throw new Error("Android manifest does not reference the expected round launcher icon.");
 }
-console.log("Configured AMT Warehouse adaptive and legacy launcher icons.");
+console.log("Configured AMT Warehouse launcher icons to match amt-user-icon.svg.");
