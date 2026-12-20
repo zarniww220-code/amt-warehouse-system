@@ -410,13 +410,23 @@ async function addUnit(id){
 
 function addLine(container,type){
   const el=document.createElement('div'); el.className='lineCard';
-  el.innerHTML='<div class="field"><label>Product</label><select class="lineProduct">'+opt(activeProducts().map(p=>({id:p.id,name:p.name})) )+'</select></div><div class="grid2"><div class="field"><label>Unit</label><select class="lineUnit"><option value="">Product ရွေးပါ</option></select></div><div class="field"><label>Quantity</label><input class="lineQty" type="number" min="0.001" step="0.001" placeholder="0"></div></div>'+(type==='in'?'<div class="grid2"><div class="field"><label>ရောင်းဈေး (ကျပ်)</label><input class="linePrice" type="number" min="0" step="0.01" placeholder="ဈေးနှုန်း"></div><div class="field"><label>Supplier (လိုင်းအလိုက်)</label><input class="lineSupplier" type="text" placeholder="မဖြည့်လည်းရသည်"></div></div>':'')+'<button class="danger small removeLine">ဖယ်ရှားမည်</button>';
-  el.querySelector('.lineProduct').onchange=e=>{
-    const us=activeUnits(e.target.value);el.querySelector('.lineUnit').innerHTML=opt(us.map(u=>({id:u.id,name:u.name})));
-    if(us.length===1)el.querySelector('.lineUnit').value=us[0].id;
-    const selected=unit(el.querySelector('.lineUnit').value);
-    const price=el.querySelector('.linePrice');
-    if(price)price.value=selected&&selected.price!==null&&selected.price!==undefined?selected.price:'';
+  el.innerHTML='<div class="field"><label>Category</label><select class="lineCategory">'+opt(activeCats().map(c=>({id:c.id,name:c.name})))+'</select></div><div class="field"><label>Product</label><select class="lineProduct"><option value="">အရင် Category ရွေးပါ</option></select></div><div class="grid2"><div class="field"><label>Unit</label><select class="lineUnit"><option value="">Product ရွေးပါ</option></select></div><div class="field"><label>Quantity</label><input class="lineQty" type="number" min="0.001" step="0.001" placeholder="0"></div></div>'+(type==='in'?'<div class="grid2"><div class="field"><label>ရောင်းဈေး (ကျပ်)</label><input class="linePrice" type="number" min="0" step="0.01" placeholder="ဈေးနှုန်း"></div><div class="field"><label>Supplier (လိုင်းအလိုက်)</label><input class="lineSupplier" type="text" placeholder="မဖြည့်လည်းရသည်"></div></div>':'')+'<button class="danger small removeLine">ဖယ်ရှားမည်</button>';
+  const categorySelect=el.querySelector('.lineCategory');
+  const productSelect=el.querySelector('.lineProduct');
+  const unitSelect=el.querySelector('.lineUnit');
+  const priceInput=el.querySelector('.linePrice');
+  categorySelect.onchange=()=>{
+    productSelect.innerHTML=opt(activeProducts().filter(p=>p.categoryId===categorySelect.value).map(p=>({id:p.id,name:p.name})),categorySelect.value?'Product ရွေးပါ':'အရင် Category ရွေးပါ');
+    productSelect.value='';
+    unitSelect.innerHTML='<option value="">Product ရွေးပါ</option>';
+    if(priceInput)priceInput.value='';
+    saveDraft(type);
+  };
+  productSelect.onchange=e=>{
+    const us=activeUnits(e.target.value);unitSelect.innerHTML=opt(us.map(u=>({id:u.id,name:u.name})));
+    if(us.length===1)unitSelect.value=us[0].id;
+    const selected=unit(unitSelect.value);
+    if(priceInput)priceInput.value=selected&&selected.price!==null&&selected.price!==undefined?selected.price:'';
     saveDraft(type);
   };
   el.querySelector('.lineUnit').onchange=()=>{
@@ -435,6 +445,7 @@ function addLine(container,type){
 }
 function readDraftLines(container){
   return [...$(container).querySelectorAll('.lineCard')].map(el=>({
+    categoryId:el.querySelector('.lineCategory').value,
     productId:el.querySelector('.lineProduct').value,
     unitId:el.querySelector('.lineUnit').value,
     qty:el.querySelector('.lineQty').value,
@@ -485,7 +496,12 @@ function restoreDraft(type){
     if(type==='out')$('outWarehouse').value=d.warehouse||$('outWarehouse').value;
     if(type==='transfer'){$('fromWh').value=d.from||$('fromWh').value;$('toWh').value=d.to||$('toWh').value;}
     for(const l of d.lines||[]){
-      const el=addLine(container,type);el.querySelector('.lineProduct').value=l.productId;
+      const el=addLine(container,type);
+      const savedProduct=product(l.productId);
+      const categoryId=l.categoryId||savedProduct?.categoryId||'';
+      el.querySelector('.lineCategory').value=categoryId;
+      el.querySelector('.lineCategory').dispatchEvent(new Event('change'));
+      el.querySelector('.lineProduct').value=l.productId;
       el.querySelector('.lineProduct').dispatchEvent(new Event('change'));
       el.querySelector('.lineUnit').value=l.unitId||'';el.querySelector('.lineQty').value=l.qty??'';
       if(el.querySelector('.linePrice'))el.querySelector('.linePrice').value=l.sellingPrice??'';
@@ -601,7 +617,9 @@ $('newProductInline').onclick=async()=>{
   try{
     const p=await AMT_API.addProduct(n.trim(),cat.id);
     await AMT_API.addUnit(p.product_id,u.trim());await refreshData();
-    const line=addLine('inLines','in');line.querySelector('.lineProduct').value=p.product_id;
+    const line=addLine('inLines','in');line.querySelector('.lineCategory').value=cat.id;
+    line.querySelector('.lineCategory').dispatchEvent(new Event('change'));
+    line.querySelector('.lineProduct').value=p.product_id;
     line.querySelector('.lineProduct').dispatchEvent(new Event('change'));toast('Product အသစ်ထည့်ပြီးပါပြီ');
   }catch(e){fail(e);await refreshData();}
 };
