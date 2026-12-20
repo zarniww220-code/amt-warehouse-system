@@ -155,6 +155,20 @@ document.addEventListener('click',e=>{
 });
 window.addEventListener('popstate',event=>restoreNavigationState(event.state));
 history.replaceState({amtWarehouseView:true,warehouse:null,category:null,product:null},'','#home');
+ 
+// Handle the physical Android Back button using the same in-app navigation stack.
+const NativeApp=window.Capacitor?.registerPlugin?.('App');
+if(NativeApp){
+ NativeApp.addListener('backButton',()=>{
+  const state=history.state;
+  if(state?.amtWarehouseView&&(state.product||state.category||state.warehouse)){
+   history.back();
+  }else{
+   NativeApp.exitApp();
+  }
+ }).catch(error=>console.warn('Android Back handler could not be registered:',error));
+}
+
 $('warehouseSearch').addEventListener('input',()=>{if(!$('productList').classList.contains('hidden'))renderProducts();});
 $('globalSearch').addEventListener('input',e=>searchAll(e.target.value.trim().toLowerCase()));
 (async()=>{
