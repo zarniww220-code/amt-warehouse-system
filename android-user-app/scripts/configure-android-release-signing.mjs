@@ -26,11 +26,19 @@ if (!fs.existsSync(gradleFile)) {
   throw new Error("Generated Android app build.gradle was not found.");
 }
 
-const gradle = fs.readFileSync(gradleFile, "utf8");
+let gradle = fs.readFileSync(gradleFile, "utf8");
 const marker = "amt-release-signing.gradle";
 if (gradle.includes(marker)) {
   throw new Error("Release signing configuration is already attached.");
 }
+
+// Increment the Android package version so this APK updates the installed v1.0.3 app.
+if (!/versionCode\s+\d+/.test(gradle) || !/versionName\s+"[^"]+"/.test(gradle)) {
+  throw new Error("Could not find Android versionCode/versionName in generated build.gradle.");
+}
+gradle = gradle.replace(/versionCode\s+\d+/, "versionCode 2");
+gradle = gradle.replace(/versionName\s+"[^"]+"/, 'versionName "1.0.4"');
+fs.writeFileSync(gradleFile, gradle, "utf8");
 
 const signingConfig = `android {
     signingConfigs {
@@ -52,4 +60,4 @@ const signingConfig = `android {
 
 fs.writeFileSync(signingFile, signingConfig, "utf8");
 fs.appendFileSync(gradleFile, `\n\napply from: '${marker}'\n`, "utf8");
-console.log("Release signing configuration attached; private key remains outside source control.");
+console.log("Android version set to 1.0.4 (versionCode 2); release signing configuration attached.");
