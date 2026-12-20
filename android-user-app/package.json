@@ -10,6 +10,7 @@
     "build:android:release": "npm run prepare:web && npx cap add android && npx cap sync android && npm run configure:icons && node scripts/configure-android-release-signing.mjs && cd android && ./gradlew assembleRelease"
   },
   "dependencies": {
+    "@capacitor/app": "^8.0.0",
     "@capacitor/android": "^8.0.0",
     "@capacitor/core": "^8.0.0",
     "@supabase/supabase-js": "^2.120.1"
