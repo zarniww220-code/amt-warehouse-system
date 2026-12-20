@@ -134,13 +134,14 @@ function showProductDetail(id){
   const p=product(id); if(!p)return;
   $('warehouseProductDetail').classList.remove('hidden'); $('categoryProducts').classList.add('hidden');
   const history=(db.priceHistory||[]).filter(x=>x.product_id===p.id);
+  const units=activeUnits(p.id);
   $('warehouseProductDetail').innerHTML=
     '<div class="btnrow"><button class="secondary small" id="backProducts">‹ Product များ</button></div>'+
     '<h3>'+esc(p.name)+'</h3>'+
-    '<div class="sub">ရောင်းဈေး</div><div style="font-size:24px;font-weight:800;color:var(--yellow);margin:6px 0 10px">'+esc(priceText(p))+'</div>'+
-    '<button class="secondary small" id="editProductPrice">ရောင်းဈေး ပြင်ရန်</button>'+
+    '<div class="sectionTitle" style="margin-top:18px">Unit အလိုက် ရောင်းဈေး</div>'+
+    (units.map(u=>'<div class="listItem"><div class="main"><strong>'+esc(u.name)+'</strong><div class="sub">လက်ရှိဈေး · '+(u.price===null||u.price===undefined?'မသတ်မှတ်ရသေး':Number(u.price).toLocaleString('en-US')+' ကျပ်')+'</div></div><button class="secondary small" data-edit-unit-price="'+esc(u.id)+'">ဈေးပြင်ရန်</button></div>').join('')||'<div class="sub">အသုံးပြုနိုင်သော Unit မရှိပါ။</div>')+
     '<div class="sectionTitle" style="margin-top:18px">လက်ကျန်အရေအတွက်</div>'+
-    activeUnits(p.id).map(u=>'<div class="listItem"><div class="main"><strong>'+esc(u.name)+'</strong></div><b style="color:var(--yellow)">'+balance(p.id,u.id,currentWh)+' '+esc(u.name)+'</b></div>').join('')+
+    units.map(u=>'<div class="listItem"><div class="main"><strong>'+esc(u.name)+'</strong></div><b style="color:var(--yellow)">'+balance(p.id,u.id,currentWh)+' '+esc(u.name)+'</b></div>').join('')+
     '<div class="sectionTitle" style="margin-top:18px">Date / Time</div><div class="sub">'+yangonDate(p.priceUpdatedAt||p.createdAt,true)+'</div>'+
     '<div class="sectionTitle" style="margin-top:18px">မှတ်ချက် / ဖော်ပြချက်</div>'+
     '<textarea id="productNotes" rows="4" placeholder="ကိုယ်ကြိုက်တဲ့ မှတ်ချက်ကို ရေးနိုင်ပါတယ်">'+esc(p.notes||'')+'</textarea>'+
@@ -148,21 +149,16 @@ function showProductDetail(id){
     '<div class="btnrow"><button class="secondary small" id="togglePriceHistory">Price History ကြည့်ရန် ('+history.length+')</button></div>'+
     '<div id="productPriceHistory" class="hidden">'+(history.map(h=>'<div class="listItem"><div class="main"><strong>'+esc(unit(h.unit_id)?.name||'Product ဈေးနှုန်း')+' · '+(h.old_price===null?'စတင်သတ်မှတ်':Number(h.old_price).toLocaleString('en-US')+' ကျပ်')+' → '+Number(h.new_price).toLocaleString('en-US')+' ကျပ်</strong><div class="sub">'+yangonDate(h.changed_at,true)+'</div></div></div>').join('')||'<div class="sub">ဈေးနှုန်းပြောင်းလဲမှု မရှိသေးပါ။</div>')+'</div>';
   $('backProducts').onclick=()=>{$('warehouseProductDetail').classList.add('hidden');$('categoryProducts').classList.remove('hidden');};
-  $('editProductPrice').onclick=async()=>{
-    const units=activeUnits(p.id);
-    if(!units.length)return toast('ဒီ Product မှာ အသုံးပြုနိုင်တဲ့ Unit မရှိပါ');
-    const choice=prompt('ဈေးပြင်လိုသော Unit နံပါတ်ကို ရွေးပါ:\n'+units.map((u,i)=>(i+1)+'. '+u.name+' — '+(u.price===null||u.price===undefined?'မသတ်မှတ်ရသေး':Number(u.price).toLocaleString('en-US')+' ကျပ်')).join('\n'));
-    if(choice===null)return;
-    const index=Number(choice)-1;
-    if(!Number.isInteger(index)||index<0||index>=units.length)return toast('Unit နံပါတ် မမှန်ပါ');
-    const selected=units[index];
+  $('warehouseProductDetail').querySelectorAll('[data-edit-unit-price]').forEach(button=>button.onclick=async()=>{
+    const selected=unit(button.dataset.editUnitPrice);
+    if(!selected)return toast('Unit မတွေ့ပါ');
     const raw=prompt(selected.name+' ရဲ့ ရောင်းဈေးအသစ် (ကျပ်) ထည့်ပါ',selected.price===null||selected.price===undefined?'':String(selected.price));
     if(raw===null)return;
     if(raw.trim()==='')return toast('ရောင်းဈေး ဖြည့်ပါ');
     const value=Number(raw.replace(/,/g,''));
     if(!Number.isFinite(value)||value<0)return toast('ရောင်းဈေး မှန်ကန်စွာ ထည့်ပါ');
     try{await AMT_API.saveUnitPrice(p.id,selected.id,value);await refreshData();showProductDetail(p.id);toast('Unit ရောင်းဈေး သိမ်းပြီးပါပြီ');}catch(e){fail(e);}
-  };
+  });
   $('saveProductNotes').onclick=async()=>{
     try{await AMT_API.saveProductDetails(p.id,p.sellingPrice,$('productNotes').value);await refreshData();showProductDetail(p.id);toast('မှတ်ချက် သိမ်းပြီးပါပြီ');}catch(e){fail(e);}
   };
