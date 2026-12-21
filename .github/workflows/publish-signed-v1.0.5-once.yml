@@ -1,0 +1,99 @@
+name: One-time signed AMT Warehouse Android v1.0.5 release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/publish-signed-v1.0.5-once.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    name: Build and publish signed v1.0.5 APK
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install app dependencies
+        working-directory: android-user-app
+        run: npm install --no-audit --no-fund
+
+      - name: Prepare signing key
+        env:
+          AMT_ANDROID_KEYSTORE_BASE64: ${{ secrets.AMT_ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${AMT_ANDROID_KEYSTORE_BASE64}" ]; then
+            echo "::error::Missing GitHub Actions secret AMT_ANDROID_KEYSTORE_BASE64"
+            exit 1
+          fi
+          printf '%s' "${AMT_ANDROID_KEYSTORE_BASE64}" | base64 --decode > "$RUNNER_TEMP/amt-release-key.p12"
+          test -s "$RUNNER_TEMP/amt-release-key.p12"
+
+      - name: Build signed Release APK
+        working-directory: android-user-app
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/amt-release-key.p12
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.AMT_ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: amt-warehouse-release
+          ANDROID_KEY_PASSWORD: ${{ secrets.AMT_ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "${ANDROID_KEYSTORE_PASSWORD}"
+          test -n "${ANDROID_KEY_ALIAS}"
+          test -n "${ANDROID_KEY_PASSWORD}"
+          keytool -list -keystore "${ANDROID_KEYSTORE_PATH}" -storepass "${ANDROID_KEYSTORE_PASSWORD}" -alias "${ANDROID_KEY_ALIAS}" >/dev/null
+          npm run build:android:release
+
+      - name: Verify APK signature
+        run: |
+          set -euo pipefail
+          APK="android-user-app/android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+
+      - name: Upload signed Release APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: amt-warehouse-user-v1.0.5-signed
+          path: android-user-app/android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish signed APK to public GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_PATH: android-user-app/android/app/build/outputs/apk/release/app-release.apk
+        run: |
+          set -euo pipefail
+          gh release create "amt-warehouse-user-v1.0.5" "$APK_PATH" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "AMT Warehouse Android v1.0.5 (Signed Update)" \
+            --notes "Signed Android update APK built from commit $GITHUB_SHA. Includes User-side price label simplification: display as ရောင်းဈေး {amount} ကျပ် without Unit name. Version code incremented for in-place update over v1.0.4. Uses the existing AMT Warehouse release signing key. APK signature verification must pass in GitHub Actions."
+
+      - name: Remove signing key from runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/amt-release-key.p12"
