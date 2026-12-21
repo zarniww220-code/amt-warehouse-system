@@ -31,7 +31,7 @@ const client=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{pers
 function balance(pid,uid,wid){const row=data.balances.find(x=>x.product_id===pid&&x.unit_id===uid&&x.warehouse_id===wid);return row?Number(row.quantity||0):null;}
 function productInWarehouse(p,wid){return data.balances.some(x=>x.product_id===p.id&&x.warehouse_id===wid);}
 function activeUnits(pid){return data.units.filter(u=>u.product_id===pid&&!u.is_archived);}
-function price(p){return p.selling_price===null?'ဈေးနှုန်း မသတ်မှတ်ရသေး':Number(p.selling_price).toLocaleString('en-US')+' ကျပ်';}
+function price(p){return p.selling_price===null?'ဈေးနှုန်း မသတ်မှတ်ရသေး':'ရောင်းဈေး '+Number(p.selling_price).toLocaleString('en-US')+' ကျပ်';}
 function dateTime(v){if(!v)return '—';return new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Yangon',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date(v));}
 function visibleProducts(wid){return data.products.filter(p=>!p.is_archived&&productInWarehouse(p,wid));}
 function setStatus(online,message){$('connectionText').textContent=message;$('connectionText').style.color=online?'#aaa':'#efb1b1';}
