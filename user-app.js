@@ -31,7 +31,8 @@ const client=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{pers
 function balance(pid,uid,wid){const row=data.balances.find(x=>x.product_id===pid&&x.unit_id===uid&&x.warehouse_id===wid);return row?Number(row.quantity||0):null;}
 function productInWarehouse(p,wid){return data.balances.some(x=>x.product_id===p.id&&x.warehouse_id===wid);}
 function activeUnits(pid){return data.units.filter(u=>u.product_id===pid&&!u.is_archived);}
-function price(p){return p.selling_price===null?'ဈေးနှုန်း မသတ်မှတ်ရသေး':'ရောင်းဈေး '+Number(p.selling_price).toLocaleString('en-US')+' ကျပ်';}
+function unitPrice(u,p){const value=u.selling_price===null||u.selling_price===undefined?p.selling_price:u.selling_price;return value===null||value===undefined?'ဈေးနှုန်း မသတ်မှတ်ရသေး':'ရောင်းဈေး '+Number(value).toLocaleString('en-US')+' ကျပ်';}
+function unitPriceLines(pid,wid){const p=data.products.find(x=>x.id===pid);const rows=activeUnits(pid).filter(u=>wid?balance(pid,u.id,wid)!==null:true);return rows.map(u=>'<div class="unitPrice"><span>'+esc(u.unit_name)+'</span><strong>'+esc(unitPrice(u,p))+'</strong></div>').join('')||'<div class="sub">Unit / ဈေးနှုန်း မရှိပါ။</div>';}
 function dateTime(v){if(!v)return '—';return new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Yangon',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date(v));}
 function visibleProducts(wid){return data.products.filter(p=>!p.is_archived&&productInWarehouse(p,wid));}
 function setStatus(online,message){$('connectionText').textContent=message;$('connectionText').style.color=online?'#aaa':'#efb1b1';}
@@ -43,22 +44,20 @@ async function loadData(){
   client.from('warehouses').select('id,name').order('name'),
   client.from('categories').select('id,name,sort_order,is_archived').order('sort_order').order('name'),
   client.from('products').select('id,name,category_id,is_archived,created_at,selling_price,price_updated_at,notes').order('name'),
-  client.from('product_units').select('id,product_id,unit_name,is_archived').order('unit_name'),
+  client.from('product_units').select('id,product_id,unit_name,is_archived,selling_price').order('unit_name'),
   client.from('stock_balances').select('product_id,warehouse_id,unit_id,quantity')
  ]);
  for(const [r,label] of [[w,'Warehouse'],[c,'Category'],[p,'Product'],[u,'Unit'],[b,'Stock']])if(r.error)throw new Error(label+' ဖတ်မရပါ: '+r.error.message);
  data={warehouses:w.data,categories:c.data,products:p.data,units:u.data,balances:b.data};
  saveSnapshot();$('updatedText').textContent='Updated '+dateTime(new Date().toISOString());setStatus(true,'Online · နောက်ဆုံးစာရင်းကို ရယူပြီးပါပြီ');renderHome();
 }
-function warehouseTotalQuantity(wid){
- return data.balances
-  .filter(row=>row.warehouse_id===wid)
-  .reduce((total,row)=>total+Number(row.quantity||0),0);
+function warehouseProductCount(wid){
+ return new Set(data.balances.filter(row=>row.warehouse_id===wid).map(row=>row.product_id)).size;
 }
 function renderHome(){
  $('warehouseList').innerHTML=data.warehouses.map(w=>{
-  const total=warehouseTotalQuantity(w.id);
-  const summary='<span class="warehouseTotals"><span class="warehouseTotal"><b>'+Number(total).toLocaleString('en-US')+'</b><small>စုစုပေါင်း</small></span></span>';
+  const count=warehouseProductCount(w.id);
+  const summary='<span class="warehouseTotals"><span class="warehouseTotal"><b>'+Number(count).toLocaleString('en-US')+'</b><small>ပစ္စည်းအမျိုးအစား</small></span></span>';
   return '<button class="warehouse" data-open-wh="'+esc(w.id)+'"><span class="name">'+esc(w.name)+'</span>'+summary+'</button>';
  }).join('')||'<div class="empty">Warehouse မရှိပါ။</div>';
  renderDashboardCategories();
@@ -92,15 +91,15 @@ function renderProducts(){
  const q=$('warehouseSearch').value.trim().toLowerCase();
  const rows=visibleProducts(selectedWarehouse).filter(p=>p.category_id===selectedCategory&&p.name.toLowerCase().includes(q));
  $('productList').innerHTML='<div class="item"><button class="back small" id="backCategories">‹ Category များ</button><strong>'+esc(data.categories.find(c=>c.id===selectedCategory)?.name||'')+'</strong></div>'+
- (rows.length?rows.map(p=>'<div class="item"><div class="itemMain"><strong>'+esc(p.name)+'</strong><div class="price">'+esc(price(p))+'</div></div><button class="secondary small" data-open-product="'+esc(p.id)+'">အသေးစိတ်</button></div>').join(''):'<div class="empty">Product မရှိပါ။</div>');
+ (rows.length?rows.map(p=>'<div class="item"><div class="itemMain"><strong>'+esc(p.name)+'</strong>'+unitPriceLines(p.id,selectedWarehouse)+'</div><button class="secondary small" data-open-product="'+esc(p.id)+'">အသေးစိတ်</button></div>').join(''):'<div class="empty">Product မရှိပါ။</div>');
 }
 function showProduct(id){
  selectedProduct=id;const p=data.products.find(x=>x.id===id);if(!p)return;pushNavigationState();
  const units=activeUnits(id).filter(u=>balance(id,u.id,selectedWarehouse)!==null);
  $('productList').classList.add('hidden');$('productDetail').classList.remove('hidden');
  $('productDetail').innerHTML='<div class="item"><button class="back small" id="backProducts">‹ Product များ</button></div>'+
- '<div class="detailName">'+esc(p.name)+'</div><div class="detailPrice">'+esc(price(p))+'</div>'+
- '<div class="sectionTitle">လက်ကျန်အရေအတွက်</div><div class="qtyGrid">'+(units.map(u=>'<div class="qty"><span>'+esc(u.unit_name)+'</span><b>'+Number(balance(id,u.id,selectedWarehouse)).toLocaleString('en-US')+'</b></div>').join('')||'<div class="empty">Unit / လက်ကျန်စာရင်းမရှိပါ။</div>')+'</div>'+
+ '<div class="detailName">'+esc(p.name)+'</div>'+
+ '<div class="sectionTitle">Unit အလိုက် ရောင်းဈေးနှင့် လက်ကျန်</div><div class="qtyGrid">'+(units.map(u=>'<div class="qty"><span>'+esc(u.unit_name)+'</span><b>'+Number(balance(id,u.id,selectedWarehouse)).toLocaleString('en-US')+'</b><small>'+esc(unitPrice(u,p))+'</small></div>').join('')||'<div class="empty">Unit / လက်ကျန်စာရင်းမရှိပါ။</div>')+'</div>'+
  '<div class="sectionTitle">Date / Time</div><div class="sub">'+dateTime(p.price_updated_at||p.created_at)+'</div>'+
  '<div class="sectionTitle">မှတ်ချက် / ဖော်ပြချက်</div><div class="note">'+(p.notes?esc(p.notes):'မှတ်ချက်မရှိပါ။')+'</div>';
 }
@@ -140,7 +139,7 @@ function searchAll(q){
  const rows=data.products.filter(p=>!p.is_archived&&p.name.toLowerCase().includes(q));
  box.classList.remove('hidden');
  box.innerHTML='<div class="sub">ရှာဖွေမှုရလဒ် · '+rows.length+'</div>'+
- (rows.map(p=>'<div class="result"><strong>'+esc(p.name)+'</strong><div class="sub">'+esc(data.categories.find(c=>c.id===p.category_id)?.name||'')+'</div><div class="price">'+esc(price(p))+'</div>'+
+ (rows.map(p=>'<div class="result"><strong>'+esc(p.name)+'</strong><div class="sub">'+esc(data.categories.find(c=>c.id===p.category_id)?.name||'')+'</div>'+unitPriceLines(p.id,null)+
  data.warehouses.map(w=>{const us=activeUnits(p.id).filter(u=>balance(p.id,u.id,w.id)!==null);return us.length?'<div class="resultWh">'+esc(w.name)+' · '+us.map(u=>esc(u.unit_name)+' '+Number(balance(p.id,u.id,w.id)).toLocaleString('en-US')).join(' / ')+'</div>':'';}).join('')+'</div>').join('')||'<div class="empty">မတွေ့ပါ။</div>');
 }
 $('refreshButton').addEventListener('click',refreshNow);
