@@ -36,8 +36,8 @@ if (gradle.includes(marker)) {
 if (!/versionCode\s+\d+/.test(gradle) || !/versionName\s+"[^"]+"/.test(gradle)) {
   throw new Error("Could not find Android versionCode/versionName in generated build.gradle.");
 }
-gradle = gradle.replace(/versionCode\s+\d+/, "versionCode 3");
-gradle = gradle.replace(/versionName\s+"[^"]+"/, 'versionName "1.0.5"');
+gradle = gradle.replace(/versionCode\s+\d+/, "versionCode 4");
+gradle = gradle.replace(/versionName\s+"[^"]+"/, 'versionName "1.0.6"');
 fs.writeFileSync(gradleFile, gradle, "utf8");
 
 const signingConfig = `android {
@@ -60,4 +60,4 @@ const signingConfig = `android {
 
 fs.writeFileSync(signingFile, signingConfig, "utf8");
 fs.appendFileSync(gradleFile, `\n\napply from: '${marker}'\n`, "utf8");
-console.log("Android version set to 1.0.5 (versionCode 3); release signing configuration attached.");
+console.log("Android version set to 1.0.6 (versionCode 4); release signing configuration attached.");
