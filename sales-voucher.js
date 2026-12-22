@@ -9,11 +9,13 @@ const client=window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{pers
 let products=[],categories=[],priceByProduct=new Map(),selectedCategory='all',lines=[];
 
 function resolvePrice(product,units){
- // Use the product's own price when present. If it is blank, use a single
- // unambiguous saved price for that product. Never show or select a unit.
- if(product.selling_price!==null&&product.selling_price!==undefined)return Number(product.selling_price);
+ // Follow the current AMT customer-facing price source: use the one active
+ // saved selling price when present; otherwise fall back to product price.
+ // No unit name or selector is ever shown in this voucher.
  const prices=[...new Set(units.filter(u=>!u.is_archived&&u.selling_price!==null&&u.selling_price!==undefined).map(u=>Number(u.selling_price)))];
- return prices.length===1?prices[0]:null;
+ if(prices.length===1)return prices[0];
+ if(prices.length>1)return null;
+ return product.selling_price===null||product.selling_price===undefined?null:Number(product.selling_price);
 }
 async function load(){
  if(!client)throw new Error('Database ချိတ်ဆက်မရပါ။ Internet ချိတ်ပြီး ပြန်စမ်းပါ။');
