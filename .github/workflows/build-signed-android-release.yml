@@ -2,6 +2,11 @@ name: Build signed AMT Warehouse Android Release APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/build-signed-android-release.yml"
 
 permissions:
   contents: write
@@ -85,9 +90,9 @@ jobs:
           APK_PATH: android-user-app/android/app/build/outputs/apk/release/app-release.apk
         run: |
           set -euo pipefail
-          gh release create "amt-warehouse-user-v1.0.5" "$APK_PATH" \
+          gh release create "amt-warehouse-user-v1.0.6" "$APK_PATH" \
             --repo "$GITHUB_REPOSITORY" \
-            --title "AMT Warehouse Android v1.0.5 (Signed Update)" \
+            --title "AMT Warehouse Android v1.0.6 (Signed Update)" \
             --notes "Signed Android update APK built from commit $GITHUB_SHA. Includes the Android physical Back navigation fix. Version code incremented for in-place update. Uses the existing AMT Warehouse release signing key; install over v1.0.4 without uninstalling the current app. APK signature verification must pass in GitHub Actions."
 
       - name: Remove signing key from runner
