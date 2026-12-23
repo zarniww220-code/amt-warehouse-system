@@ -4,6 +4,33 @@
 :root{color-scheme:dark;--bg:#101010;--panel:#202020;--line:#414141;--gold:#F5C542;--white:#f5f5f5;--muted:#aaa}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input{font:inherit}button{border:1px solid var(--gold);background:var(--gold);color:#171717;border-radius:9px;padding:10px 13px;font-weight:750}.secondary{background:#303030;color:white;border-color:#555}.wrap{max-width:900px;margin:auto;padding:14px 12px 35px}.brand{color:var(--gold);font-weight:900;letter-spacing:1px;padding:8px 2px 14px}.brand small{display:block;color:#ddd;letter-spacing:0;font-weight:400;margin-top:4px}.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px;margin:12px 0}.head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.head h1{font-size:18px;margin:0}.muted{color:var(--muted);font-size:12px;line-height:1.6}.notice{background:#302a19;border:1px solid #62542a;color:#f1d98c;padding:10px;border-radius:9px;font-size:11px;line-height:1.6}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.actions button{flex:1}.field{margin:10px 0}input{width:100%;padding:12px;background:#171717;border:1px solid #555;color:white;border-radius:9px}.categoryList{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.categoryList button{font-size:12px;padding:8px 10px}.categoryList button.active{background:var(--gold);color:#111}.productList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.product{display:flex;flex-direction:column;gap:6px;text-align:left;background:#171717;color:white;border:1px solid #444;padding:11px;border-radius:9px;min-width:0}.product small{color:var(--gold)}.tableWrap{overflow:auto;margin-top:10px}table{width:100%;min-width:510px;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px 6px;border-bottom:1px solid #444}th{color:var(--gold)}td.num,th.num{text-align:right}.qty{width:75px;padding:7px;text-align:right}.remove{background:#302020;color:#ffdada;border-color:#754343;padding:6px 8px}.total{display:flex;justify-content:space-between;font-weight:850;padding:13px 0}.total strong{color:var(--gold);font-size:20px}.groupItem,.pageItem{padding:10px 0;border-bottom:1px solid #414141;display:flex;justify-content:space-between;gap:8px;align-items:center}.groupItem:last-child,.pageItem:last-child{border:0}.groupItem button,.pageItem button{flex:0 0 auto}.empty{text-align:center;padding:18px;color:var(--muted);font-size:13px}.status{color:var(--gold);font-size:12px;margin-top:8px}
 @media(min-width:650px){.productList{grid-template-columns:repeat(3,minmax(0,1fr))}.wrap{padding-left:20px;padding-right:20px}}
 body.embedded .wrap>.actions:last-child{display:none}
+#printRoot{display:none}
+@media print{
+ @page{size:A4 portrait;margin:12mm}
+ html,body{background:#fff!important;color:#111!important}
+ body *{visibility:hidden!important}
+ #printRoot,#printRoot *{visibility:visible!important}
+ #printRoot{display:block!important;position:absolute;left:0;top:0;width:100%}
+ .printPage{position:relative;width:100%;height:273mm;overflow:hidden;box-sizing:border-box;background:#fff;color:#111;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;page-break-after:always;break-after:page}
+ .printPage:last-child{page-break-after:auto;break-after:auto}
+ .p-header{text-align:center;border-bottom:2px solid #222;padding-bottom:8mm;margin-bottom:7mm}
+ .p-brand{font-size:17pt;font-weight:900;letter-spacing:1.5pt}
+ .p-header h1{font-size:18pt;margin:3mm 0 5mm}
+ .p-meta{display:flex;justify-content:space-between;gap:5mm;font-size:10pt;font-weight:700}
+ .p-date{text-align:right;font-size:9pt;margin-top:3mm}
+ .p-table{width:100%;min-width:0;border-collapse:collapse;table-layout:fixed;font-size:10pt}
+ .p-table th,.p-table td{border:1px solid #777;padding:2.5mm 2mm;color:#111;text-align:left;overflow-wrap:anywhere}
+ .p-table th{background:#eee!important;font-weight:800}
+ .p-table th:first-child,.p-table td:first-child{width:9%;text-align:center}
+ .p-table th:nth-child(2),.p-table td:nth-child(2){width:43%}
+ .p-table th:nth-child(3),.p-table td:nth-child(3){width:13%}
+ .p-table th:nth-child(4),.p-table td:nth-child(4){width:16%}
+ .p-table th:nth-child(5),.p-table td:nth-child(5){width:19%}
+ .p-num{text-align:right!important}
+ .p-total{display:flex;justify-content:space-between;align-items:center;border-top:2px solid #222;margin-top:7mm;padding-top:5mm;font-size:13pt;font-weight:800}
+ .p-total strong{font-size:16pt}
+ .p-footer{position:absolute;bottom:0;right:0;font-size:8pt;color:#555}
+}
 </style></head><body><main class="wrap">
 <header class="brand">AMT WAREHOUSE<small>အရောင်းဘောင်ချာ · Admin စီမံရန်</small></header>
 <div class="notice">ဤနေရာတွင် ဘောင်ချာအသစ်ဖွင့်ခြင်း၊ ပြင်ဆင်ခြင်းနှင့် သိမ်းဆည်းခြင်း ပြုလုပ်နိုင်သည်။ Login မရှိသောကြောင့် နည်းပညာနားလည်သူများကလည်း ပြင်ဆင်နိုင်သည့် အန္တရာယ်ရှိသည်။ Stock စာရင်းနှင့် သီးခြားသိမ်းဆည်းထားသည်။</div>
@@ -15,4 +42,4 @@ body.embedded .wrap>.actions:last-child{display:none}
 <div class="total"><span>စုစုပေါင်း</span><strong id="grandTotal">0</strong></div><div id="lineCount" class="muted">ပစ္စည်း 0 / 17 မျိုး</div></section>
 <section class="card"><h2 style="font-size:15px;margin:0 0 10px">ပစ္စည်းရွေးရန်</h2><input id="productSearch" type="search" placeholder="ပစ္စည်းအမည်ဖြင့် ရှာရန်"><div id="categoryList" class="categoryList"></div><div id="productList" class="productList"><div class="empty">ပစ္စည်းစာရင်း ရယူနေပါသည်…</div></div></section>
 <div id="status" class="status" aria-live="polite"></div><div class="actions"><a href="./sales-voucher-view.html" style="color:#F5C542">User ကြည့်ရှုရန်နေရာ</a><a href="./index.html" style="color:#F5C542">AMT Admin သို့ပြန်ရန်</a></div>
-</main><script>if(new URLSearchParams(location.search).has("embedded"))document.body.classList.add("embedded");</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./sales-voucher-admin.js"></script></body></html>
+</main><div id="printRoot" aria-hidden="true"></div><script>if(new URLSearchParams(location.search).has("embedded"))document.body.classList.add("embedded");</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./sales-voucher-admin.js"></script></body></html>
