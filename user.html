@@ -18,7 +18,7 @@
 <body><main class="wrap">
 <header class="brand"><div class="brandIcon">▣</div><div><div class="brandName">AMT WAREHOUSE</div><div class="brandSub">ဂိုဒေါင်စာရင်း ကြည့်ရှုရန်</div><div class="brandEn">USER VIEW · READ ONLY</div></div></header>
 <div class="status"><span id="connectionText">Database ချိတ်ဆက်နေပါသည်…</span><span style="display:flex;align-items:center;gap:8px"><b id="updatedText">—</b><button class="secondary small" id="refreshButton" type="button">ပြန်ရယူရန် ↻</button></span></div>
-<section class="card" style="margin-bottom:14px"><a href="./sales-voucher-view.html" style="color:#F5C542;font-weight:800;text-decoration:none">အရောင်းဘောင်ချာများ ကြည့်ရန် →</a></section>
+<section class="card" style="margin-bottom:14px"><button id="openVoucher" type="button" style="width:100%;text-align:left;background:#202020;color:#F5C542;border-color:#414141">▤　အရောင်းဘောင်ချာများ ကြည့်ရန် →</button></section>
 <section id="home">
 <div class="search"><input id="globalSearch" type="search" placeholder="Product အမည်ဖြင့် ဂိုဒေါင်အားလုံးတွင် ရှာရန်…" autocomplete="off"></div>
 <div id="searchResults" class="card results hidden"></div>
@@ -29,8 +29,12 @@
 <div class="pageHead"><button class="back" id="backHome">‹ နောက်သို့</button><h1 id="warehouseTitle"></h1></div>
 <div class="card"><div class="search"><input id="warehouseSearch" type="search" placeholder="ဒီဂိုဒေါင်အတွင်း Product ရှာရန်"></div><div id="categoryList"></div><div id="productList" class="hidden"></div><div id="productDetail" class="hidden"></div></div>
 </section>
+<section id="voucherPage" class="hidden"><div class="pageHead"><button class="back" id="voucherBack" type="button">‹ နောက်သို့</button><h1>အရောင်းဘောင်ချာများ</h1></div><div class="card" style="padding:0;overflow:hidden"><iframe title="AMT Sales Voucher Viewer" src="./sales-voucher-view.html" loading="lazy" style="display:block;width:100%;height:78vh;min-height:560px;border:0;background:#101010"></iframe></div></section>
 <div class="footer">AMT WAREHOUSE MANAGEMENT SYSTEM · USER APP</div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./user-app.js"></script>
+<script>
+(()=>{const home=document.getElementById("home"),warehouse=document.getElementById("warehousePage"),voucher=document.getElementById("voucherPage");const show=()=>{home.classList.add("hidden");warehouse.classList.add("hidden");voucher.classList.remove("hidden")};const hide=()=>{voucher.classList.add("hidden");home.classList.remove("hidden")};document.getElementById("openVoucher").addEventListener("click",()=>{history.pushState({amtWarehouseVoucher:true}, "", "#voucher");show();window.scrollTo(0,0)});document.getElementById("voucherBack").addEventListener("click",()=>{if(history.state?.amtWarehouseVoucher)history.back();else{hide();window.scrollTo(0,0)}});window.addEventListener("popstate",event=>{if(event.state?.amtWarehouseVoucher)show();else hide()});})();
+</script>
 </body></html>

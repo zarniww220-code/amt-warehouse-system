@@ -160,7 +160,7 @@ const NativeApp=window.Capacitor?.registerPlugin?.('App');
 if(NativeApp){
  NativeApp.addListener('backButton',()=>{
   const state=history.state;
-  if(state?.amtWarehouseView&&(state.product||state.category||state.warehouse)){
+  if(state?.amtWarehouseVoucher||(state?.amtWarehouseView&&(state.product||state.category||state.warehouse))){
    history.back();
   }else{
    NativeApp.exitApp();
