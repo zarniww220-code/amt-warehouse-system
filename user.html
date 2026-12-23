@@ -35,6 +35,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./user-app.js"></script>
 <script>
-(()=>{const home=document.getElementById("home"),warehouse=document.getElementById("warehousePage"),voucher=document.getElementById("voucherPage");document.getElementById("openVoucher").addEventListener("click",()=>{home.classList.add("hidden");warehouse.classList.add("hidden");voucher.classList.remove("hidden");window.scrollTo(0,0)});document.getElementById("voucherBack").addEventListener("click",()=>{voucher.classList.add("hidden");home.classList.remove("hidden");window.scrollTo(0,0)});})();
+(()=>{const home=document.getElementById("home"),warehouse=document.getElementById("warehousePage"),voucher=document.getElementById("voucherPage");const show=()=>{home.classList.add("hidden");warehouse.classList.add("hidden");voucher.classList.remove("hidden")};const hide=()=>{voucher.classList.add("hidden");home.classList.remove("hidden")};document.getElementById("openVoucher").addEventListener("click",()=>{history.pushState({amtWarehouseVoucher:true}, "", "#voucher");show();window.scrollTo(0,0)});document.getElementById("voucherBack").addEventListener("click",()=>{if(history.state?.amtWarehouseVoucher)history.back();else{hide();window.scrollTo(0,0)}});window.addEventListener("popstate",event=>{if(event.state?.amtWarehouseVoucher)show();else hide()});})();
 </script>
 </body></html>
