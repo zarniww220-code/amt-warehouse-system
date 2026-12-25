@@ -404,7 +404,12 @@ async function addUnit(id){
   try{await AMT_API.addUnit(id,n.trim());await refreshData();toast('Unit ထည့်ပြီးပါပြီ');}catch(e){fail(e);}
 }
 
+function lastInCategory(){
+  const selected=[...$('inLines').querySelectorAll('.lineCategory')].map(x=>x.value).filter(Boolean);
+  return selected.length?selected[selected.length-1]:'';
+}
 function addLine(container,type){
+  const inheritedCategory=type==='in'&&container==='inLines'?lastInCategory():'';
   const el=document.createElement('div'); el.className='lineCard';
   el.innerHTML='<div class="field"><label>Category</label><select class="lineCategory">'+opt(activeCats().map(c=>({id:c.id,name:c.name})))+'</select></div><div class="field"><label>Product</label><select class="lineProduct"><option value="">အရင် Category ရွေးပါ</option></select></div><div class="grid2"><div class="field"><label>Unit</label><select class="lineUnit"><option value="">Product ရွေးပါ</option></select></div><div class="field"><label>Quantity</label><input class="lineQty" type="number" min="0.001" step="0.001" placeholder="0"></div></div>'+(type==='in'?'<div class="grid2"><div class="field"><label>ရောင်းဈေး (ကျပ်)</label><input class="linePrice" type="number" min="0" step="0.01" placeholder="ဈေးနှုန်း"></div><div class="field"><label>Supplier (လိုင်းအလိုက်)</label><input class="lineSupplier" type="text" placeholder="မဖြည့်လည်းရသည်"></div></div>':'')+'<button class="danger small removeLine">ဖယ်ရှားမည်</button>';
   const categorySelect=el.querySelector('.lineCategory');
@@ -435,6 +440,10 @@ function addLine(container,type){
   if(el.querySelector('.lineSupplier'))el.querySelector('.lineSupplier').oninput=()=>saveDraft(type);
   el.querySelector('.removeLine').onclick=()=>{el.remove();saveDraft(type);};
   $(container).appendChild(el);
+  if(inheritedCategory&&activeCats().some(c=>c.id===inheritedCategory)){
+    categorySelect.value=inheritedCategory;
+    categorySelect.dispatchEvent(new Event('change'));
+  }
   const supplierInput=el.querySelector('.lineSupplier');
   if(supplierInput)supplierInput.closest('.field')?.classList.toggle('hidden',inMode==='opening');
   return el;
@@ -607,8 +616,13 @@ $('newCategoryInline').onclick=async()=>{
 $('newProductInline').onclick=async()=>{
   const n=prompt('Product အမည်');if(!n||!n.trim())return;
   const cats=activeCats();if(!cats.length)return toast('အရင် Category ထည့်ပါ');
-  const c=prompt('Category အမည် (ရှိပြီးသား)',cats[0].name);if(c===null)return;
-  const cat=cats.find(x=>x.name.toLowerCase()===c.trim().toLowerCase());if(!cat)return toast('Category မတွေ့ပါ');
+  const remembered=lastInCategory();
+  let cat=remembered?cats.find(x=>x.id===remembered):null;
+  if(!cat){
+    const c=prompt('Category အမည် (ရှိပြီးသား)',cats[0].name);if(c===null)return;
+    cat=cats.find(x=>x.name.toLowerCase()===c.trim().toLowerCase());
+    if(!cat)return toast('Category မတွေ့ပါ');
+  }
   const u=prompt('Unit အမည်');if(!u||!u.trim())return;
   try{
     const p=await AMT_API.addProduct(n.trim(),cat.id);
