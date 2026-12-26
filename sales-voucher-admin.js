@@ -54,14 +54,14 @@ async function exportGroupPdf(id){
   return '<section class="pdfPage"><header class="p-header"><div class="p-shop"><div class="p-shopname">'+esc(SHOP.name)+'</div><div class="p-shopinfo">'+shopDescription+'<br>'+shopAddress+'<br>'+SHOP.phones.map(esc).join(' · ')+'</div></div><div class="p-title">အရောင်းဘောင်ချာ</div><div class="p-meta"><span>အမှာစာ: '+esc(g.group_code)+'</span><span>ဘောင်ချာ: '+esc(p.voucher_code)+'</span></div><div class="p-buyer"><div>ဝယ်သူအမည်: '+esc(g.buyer_name||'')+'<br>လိပ်စာ: '+esc(g.buyer_address||'')+'</div><div>နေ့စွဲ: '+esc(date(g.created_at))+'<br>ဖုန်း: '+esc(g.buyer_phone||'')+'</div></div></header><table class="p-table"><thead><tr><th>စဉ်</th><th>အမျိုးအမည်</th><th class="p-num">ဦးရေ</th><th class="p-num">နှုန်း</th><th class="p-num">သင့်ငွေ</th></tr></thead><tbody>'+rows+'</tbody></table><div class="p-total"><span>စုစုပေါင်းကျငွေ</span><strong>'+money(total)+' ကျပ်</strong></div><div class="p-sign">လက်မှတ် ____________________</div></section>';
  }).join('');
  root.innerHTML=style+'<div id="pdfStage">'+pagesHtml+'</div>';
- root.style.cssText='display:block!important;position:absolute;left:-10000px;top:0;width:210mm;background:#fff;z-index:-1';
+ root.style.cssText='display:block!important;position:fixed;left:0;top:0;width:210mm;background:#fff;z-index:99999';
  try{
   if(document.fonts?.ready)await document.fonts.ready;
   const {jsPDF}=window.jspdf;
   const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
   const elements=[...root.querySelectorAll('.pdfPage')];
   for(let i=0;i<elements.length;i++){
-   const canvas=await window.html2canvas(elements[i],{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false,scrollX:0,scrollY:0});
+   const canvas=await window.html2canvas(elements[i],{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false,scrollX:0,scrollY:0,windowWidth:794,windowHeight:1123,width:794,height:1123});
    const image=canvas.toDataURL('image/jpeg',0.97);
    if(i>0)pdf.addPage('a4','portrait');
    pdf.addImage(image,'JPEG',0,0,210,297,undefined,'FAST');
