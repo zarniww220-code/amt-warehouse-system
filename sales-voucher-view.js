@@ -18,13 +18,13 @@ function renderDetails(groupId){
  const ps=pagesByGroup.get(groupId)||[];
  if(!g||!ps.length)return;
  document.getElementById('detailGroupTitle').textContent=g.group_code;
- document.getElementById('voucherDetailPages').innerHTML=ps.map(p=>'<section class="card"><div class="pagehead"><b>'+esc(p.voucher_code)+'</b><span>ဘောင်ချာ '+p.page_number+'</span></div><div class="tableWrap"><table><thead><tr><th>စဉ်</th><th>အမျိုးအမည်</th><th class="num">ဦးရေ</th><th class="num">နှုန်း</th><th class="num">သင့်ငွေ</th></tr></thead><tbody>'+(p.items||[]).map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td class="num">'+money(x.quantity)+'</td><td class="num">'+money(x.rate)+'</td><td class="num">'+money(x.amount??x.quantity*x.rate)+'</td></tr>').join('')+'</tbody></table></div><div class="total"><span>စုစုပေါင်း</span><b>'+money(p.total_amount)+' ကျပ်</b></div></section>').join('');
+ document.getElementById('voucherDetailPages').innerHTML='<section class="card"><div>ဝယ်သူအမည်: '+esc(g.buyer_name||'')+'<br>လိပ်စာ: '+esc(g.buyer_address||'')+'<br>ဖုန်း: '+esc(g.buyer_phone||'')+'<br>နေ့စွဲ: '+esc(new Date(g.created_at).toLocaleDateString('en-GB'))+'</div></section>'+ps.map(p=>'<section class="card"><div class="pagehead"><b>'+esc(p.voucher_code)+'</b><span>ဘောင်ချာ '+p.page_number+'</span></div><div class="tableWrap"><table><thead><tr><th>စဉ်</th><th>အမျိုးအမည်</th><th class="num">ဦးရေ</th><th class="num">နှုန်း</th><th class="num">သင့်ငွေ</th></tr></thead><tbody>'+(p.items||[]).map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td class="num">'+money(x.quantity)+'</td><td class="num">'+money(x.rate)+'</td><td class="num">'+money(x.amount??x.quantity*x.rate)+'</td></tr>').join('')+'</tbody></table></div><div class="total"><span>စုစုပေါင်း</span><b>'+money(p.total_amount)+' ကျပ်</b></div></section>').join('');
  document.getElementById('voucherList').hidden=true;
  document.getElementById('voucherDetail').hidden=false;
  window.scrollTo(0,0);
 }
 async function load(){
- const {data:groups,error}=await db.from('sales_voucher_groups').select('id,group_code,created_at').order('created_at',{ascending:false});
+ const {data:groups,error}=await db.from('sales_voucher_groups').select('id,group_code,created_at,buyer_name,buyer_phone,buyer_address').order('created_at',{ascending:false});
  if(error)throw error;
  const {data:pages,error:e}=await db.from('sales_voucher_pages').select('id,group_id,page_number,voucher_code,items,total_amount,created_at').order('page_number');
  if(e)throw e;
