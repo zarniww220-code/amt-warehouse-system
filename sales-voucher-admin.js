@@ -19,14 +19,59 @@ async function exportGroupPdf(id){
  const {data:ps,error:pe}=await db.from('sales_voucher_pages').select('id,page_number,voucher_code,items,total_amount,created_at').eq('group_id',id).order('page_number');if(pe)throw pe;
  const saved=(ps||[]).filter(p=>Array.isArray(p.items)&&p.items.length>0);
  if(!saved.length){alert('သိမ်းထားသော ဘောင်ချာမရှိသေးပါ။');return}
+ if(typeof window.html2canvas!=='function'||!window.jspdf?.jsPDF){throw new Error('PDF ထုတ်ရန် လိုအပ်သော စနစ်ကို မရရှိသေးပါ။ အင်တာနက်ဖွင့်ပြီး ပြန်စမ်းပါ။')}
  const root=$('printRoot');
  const date=v=>v?new Date(v).toLocaleDateString('en-GB',{timeZone:'Asia/Yangon'}):'';
- root.innerHTML=saved.map((p,index)=>{
-  const rows=p.items.map((x,i)=>'<tr><td class="p-center">'+(i+1)+'</td><td>'+esc(x.name)+'</td><td class="p-num">'+money(x.quantity)+'</td><td class="p-num">'+money(x.rate)+'</td><td class="p-num">'+money(x.amount??Number(x.quantity)*Number(x.rate))+'</td></tr>').join('');
-  return '<section class="printPage"><header class="p-header"><div class="p-shop"><div class="p-shopname">'+esc(SHOP.name)+'</div><div class="p-shopinfo">'+esc(SHOP.description)+'<br>'+esc(SHOP.address)+'<br>'+SHOP.phones.map(esc).join(' · ')+'</div></div><div class="p-title">အရောင်းဘောင်ချာ</div><div class="p-meta"><span>အမှာစာ: '+esc(g.group_code)+'</span><span>ဘောင်ချာ: '+esc(p.voucher_code)+'</span></div><div class="p-buyer"><div>ဝယ်သူအမည်: '+esc(g.buyer_name||'')+'<br>လိပ်စာ: '+esc(g.buyer_address||'')+'</div><div>နေ့စွဲ: '+esc(date(g.created_at))+'<br>ဖုန်း: '+esc(g.buyer_phone||'')+'</div></div></header><table class="p-table"><thead><tr><th>စဉ်</th><th>အမျိုးအမည်</th><th class="p-num">ဦးရေ</th><th class="p-num">နှုန်း</th><th class="p-num">သင့်ငွေ</th></tr></thead><tbody>'+rows+'</tbody></table><div class="p-total"><span>စုစုပေါင်းကျငွေ</span><strong>'+money(p.total_amount??p.items.reduce((s,x)=>s+Number(x.amount??Number(x.quantity)*Number(x.rate)),0))+' ကျပ်</strong></div><div class="p-sign">လက်မှတ် ____________________</div><footer class="p-footer">ဘောင်ချာ '+(index+1)+' / '+saved.length+'</footer></section>';
+ const shopDescription='စားသောက်ကုန်ထုပ်ပိုးပစ္စည်အမျိုးမျိုးနဲ့<br>အအေးဆိုင်သုံး ပစ္စည်များရောင်းဝယ်ရေး';
+ const shopAddress='အမှတ် (107)<br>ဗညားဒလလမ်း၊ 124လမ်းထိပ်၊ 4လမ်း ကားမှတ်တိုင်နှင့်<br>မင်္ဂလာစျေးအနီး၊ ရန်ကုန်မြို့၊';
+ const style=`<style>
+ #pdfStage{width:210mm;background:#fff;color:#111;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+ .pdfPage{width:210mm;height:297mm;padding:12mm;box-sizing:border-box;background:#fff;color:#111;overflow:hidden;position:relative}
+ .p-header{text-align:left;border-bottom:2px solid #222;padding-bottom:5mm;margin-bottom:6mm}
+ .p-shop{display:grid;grid-template-columns:36% 64%;gap:3mm;align-items:start}
+ .p-shopname{font-size:25pt;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
+ .p-shopinfo{font-size:9.5pt;line-height:1.65;text-align:right;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+ .p-title{text-align:center;font-size:17pt;font-weight:800;margin:5mm 0}
+ .p-meta{display:flex;justify-content:space-between;gap:5mm;font-size:10pt;font-weight:700}
+ .p-buyer{display:grid;grid-template-columns:1fr 1fr;gap:4mm;font-size:10pt;line-height:1.8;margin-top:4mm}
+ .p-buyer>div:last-child{text-align:right}
+ .p-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10pt}
+ .p-table th,.p-table td{border:1px solid #777;padding:2.4mm 2mm;color:#111;text-align:left;overflow-wrap:anywhere;vertical-align:middle}
+ .p-table th{background:#eee;font-weight:800}
+ .p-table th:first-child,.p-table td:first-child{width:9%;text-align:center}
+ .p-table th:nth-child(2),.p-table td:nth-child(2){width:43%}
+ .p-table th:nth-child(3),.p-table td:nth-child(3){width:13%}
+ .p-table th:nth-child(4),.p-table td:nth-child(4){width:16%}
+ .p-table th:nth-child(5),.p-table td:nth-child(5){width:19%}
+ .p-num{text-align:right!important}
+ .p-total{display:flex;justify-content:space-between;align-items:center;border-top:2px solid #222;margin-top:7mm;padding-top:5mm;font-size:13pt;font-weight:800}
+ .p-total strong{font-size:16pt}
+ .p-sign{text-align:right;margin-top:18mm;font-size:11pt}
+ </style>`;
+ const pagesHtml=saved.map(p=>{
+  const rows=p.items.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td class="p-num">'+money(x.quantity)+'</td><td class="p-num">'+money(x.rate)+'</td><td class="p-num">'+money(x.amount??Number(x.quantity)*Number(x.rate))+'</td></tr>').join('');
+  const total=p.total_amount??p.items.reduce((s,x)=>s+Number(x.amount??Number(x.quantity)*Number(x.rate)),0);
+  return '<section class="pdfPage"><header class="p-header"><div class="p-shop"><div class="p-shopname">'+esc(SHOP.name)+'</div><div class="p-shopinfo">'+shopDescription+'<br>'+shopAddress+'<br>'+SHOP.phones.map(esc).join(' · ')+'</div></div><div class="p-title">အရောင်းဘောင်ချာ</div><div class="p-meta"><span>အမှာစာ: '+esc(g.group_code)+'</span><span>ဘောင်ချာ: '+esc(p.voucher_code)+'</span></div><div class="p-buyer"><div>ဝယ်သူအမည်: '+esc(g.buyer_name||'')+'<br>လိပ်စာ: '+esc(g.buyer_address||'')+'</div><div>နေ့စွဲ: '+esc(date(g.created_at))+'<br>ဖုန်း: '+esc(g.buyer_phone||'')+'</div></div></header><table class="p-table"><thead><tr><th>စဉ်</th><th>အမျိုးအမည်</th><th class="p-num">ဦးရေ</th><th class="p-num">နှုန်း</th><th class="p-num">သင့်ငွေ</th></tr></thead><tbody>'+rows+'</tbody></table><div class="p-total"><span>စုစုပေါင်းကျငွေ</span><strong>'+money(total)+' ကျပ်</strong></div><div class="p-sign">လက်မှတ် ____________________</div></section>';
  }).join('');
- window.addEventListener('afterprint',()=>{root.innerHTML=''}, {once:true});
- requestAnimationFrame(()=>window.print());
+ root.innerHTML=style+'<div id="pdfStage">'+pagesHtml+'</div>';
+ root.style.cssText='display:block!important;position:absolute;left:-10000px;top:0;width:210mm;background:#fff;z-index:-1';
+ try{
+  if(document.fonts?.ready)await document.fonts.ready;
+  const {jsPDF}=window.jspdf;
+  const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+  const elements=[...root.querySelectorAll('.pdfPage')];
+  for(let i=0;i<elements.length;i++){
+   const canvas=await window.html2canvas(elements[i],{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false,scrollX:0,scrollY:0});
+   const image=canvas.toDataURL('image/jpeg',0.97);
+   if(i>0)pdf.addPage('a4','portrait');
+   pdf.addImage(image,'JPEG',0,0,210,297,undefined,'FAST');
+  }
+  pdf.save('AMT-'+String(g.group_code||'voucher').replace(/[^a-zA-Z0-9_-]/g,'_')+'.pdf');
+  say('ဘောင်ချာ '+saved.length+' စောင်ကို PDF တစ်ဖိုင်အဖြစ် ထုတ်ပြီးပါပြီ။ Browser URL၊ ရက်စွဲ/အချိန်နှင့် Page နံပါတ် မထည့်ပါ။');
+ }finally{
+  root.innerHTML='';
+  root.removeAttribute('style');
+ }
 }
 function loadBuyer(g){$('buyerName').value=g?.buyer_name||'';$('buyerPhone').value=g?.buyer_phone||'';$('buyerAddress').value=g?.buyer_address||''}
 async function saveBuyer(){if(!activeGroup||!editableGroup)return;const payload={buyer_name:$('buyerName').value.trim()||null,buyer_phone:$('buyerPhone').value.trim()||null,buyer_address:$('buyerAddress').value.trim()||null};const {data,error}=await db.from('sales_voucher_groups').update(payload).eq('id',activeGroup.id).select('*').single();if(error)throw error;activeGroup=data}
