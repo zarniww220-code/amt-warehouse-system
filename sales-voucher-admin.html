@@ -7,14 +7,14 @@ input{width:100%;padding:12px;background:#171717;border:1px solid #555;color:whi
 body.embedded .wrap>.actions:last-child{display:none}
 #printRoot{display:none}
 @media print{
- @page{size:A4 portrait;margin:12mm}
+ @page{size:A4 portrait;margin:0}
  html,body{background:#fff!important;color:#111!important}
  body *{visibility:hidden!important}
  #printRoot,#printRoot *{visibility:visible!important}
  #printRoot{display:block!important;position:absolute;left:0;top:0;width:100%}
- .printPage{position:relative;width:100%;height:273mm;overflow:hidden;box-sizing:border-box;background:#fff;color:#111;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;page-break-after:always;break-after:page}
+ .printPage{position:relative;width:210mm;height:297mm;padding:12mm;overflow:hidden;box-sizing:border-box;background:#fff;color:#111;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;page-break-after:always;break-after:page}
  .printPage:last-child{page-break-after:auto;break-after:auto}
- .p-header{text-align:left;border-bottom:2px solid #222;padding-bottom:6mm;margin-bottom:6mm}.p-shop{display:grid;grid-template-columns:38% 62%;gap:5mm;align-items:start}.p-shopname{font-size:23pt;font-weight:900;line-height:1.25}.p-shopinfo{font-size:9pt;line-height:1.55;text-align:right}.p-title{text-align:center;font-size:17pt;font-weight:800;margin:5mm 0}.p-buyer{display:grid;grid-template-columns:1fr 1fr;gap:4mm;font-size:10pt;line-height:1.7;margin-top:4mm}.p-buyer div:last-child{text-align:right}
+ .p-header{text-align:left;border-bottom:2px solid #222;padding-bottom:6mm;margin-bottom:6mm}.p-shop{display:grid;grid-template-columns:34% 66%;gap:3mm;align-items:start}.p-shopname{font-size:25pt;font-weight:900;line-height:1.25;overflow-wrap:anywhere}.p-shopinfo{font-size:9pt;line-height:1.6;text-align:right;white-space:normal;overflow-wrap:anywhere}.p-title{text-align:center;font-size:17pt;font-weight:800;margin:5mm 0}.p-buyer{display:grid;grid-template-columns:1fr 1fr;gap:4mm;font-size:10pt;line-height:1.7;margin-top:4mm}.p-buyer div:last-child{text-align:right}
  .p-brand{font-size:17pt;font-weight:900;letter-spacing:1.5pt}
  .p-header h1{font-size:18pt;margin:3mm 0 5mm}
  .p-meta{display:flex;justify-content:space-between;gap:5mm;font-size:10pt;font-weight:700}
@@ -30,7 +30,7 @@ body.embedded .wrap>.actions:last-child{display:none}
  .p-num{text-align:right!important}
  .p-total{display:flex;justify-content:space-between;align-items:center;border-top:2px solid #222;margin-top:7mm;padding-top:5mm;font-size:13pt;font-weight:800}
  .p-total strong{font-size:16pt}
- .p-footer{position:absolute;bottom:0;right:0;font-size:8pt;color:#555}
+ .p-footer{display:none!important}.p-sign{text-align:right;margin-top:18mm;font-size:11pt}
 }
 </style></head><body><main class="wrap">
 <header class="brand">AMT WAREHOUSE<small>အရောင်းဘောင်ချာ · Admin စီမံရန်</small></header>
