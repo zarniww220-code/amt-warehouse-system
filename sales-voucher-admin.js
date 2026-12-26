@@ -31,8 +31,6 @@ async function exportGroupPdf(id){
  .p-shop{display:grid;grid-template-columns:36% 64%;gap:3mm;align-items:start}
  .p-shopname{font-size:25pt;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
  .p-shopinfo{font-size:9.5pt;line-height:1.65;text-align:right;white-space:normal;overflow-wrap:anywhere;word-break:normal}
- .p-title{text-align:center;font-size:17pt;font-weight:800;margin:5mm 0}
- .p-meta{display:flex;justify-content:space-between;gap:5mm;font-size:10pt;font-weight:700}
  .p-buyer{display:grid;grid-template-columns:1fr 1fr;gap:4mm;font-size:10pt;line-height:1.8;margin-top:4mm}
  .p-buyer>div:last-child{text-align:right}
  .p-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10pt}
@@ -51,7 +49,7 @@ async function exportGroupPdf(id){
  const pagesHtml=saved.map(p=>{
   const rows=p.items.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td class="p-num">'+money(x.quantity)+'</td><td class="p-num">'+money(x.rate)+'</td><td class="p-num">'+money(x.amount??Number(x.quantity)*Number(x.rate))+'</td></tr>').join('');
   const total=p.total_amount??p.items.reduce((s,x)=>s+Number(x.amount??Number(x.quantity)*Number(x.rate)),0);
-  return '<section class="pdfPage"><header class="p-header"><div class="p-shop"><div class="p-shopname">'+esc(SHOP.name)+'</div><div class="p-shopinfo">'+shopDescription+'<br>'+shopAddress+'<br>'+SHOP.phones.map(esc).join(' · ')+'</div></div><div class="p-title">အရောင်းဘောင်ချာ</div><div class="p-meta"><span>အမှာစာ: '+esc(g.group_code)+'</span><span>ဘောင်ချာ: '+esc(p.voucher_code)+'</span></div><div class="p-buyer"><div>ဝယ်သူအမည်: '+esc(g.buyer_name||'')+'<br>လိပ်စာ: '+esc(g.buyer_address||'')+'</div><div>နေ့စွဲ: '+esc(date(g.created_at))+'<br>ဖုန်း: '+esc(g.buyer_phone||'')+'</div></div></header><table class="p-table"><thead><tr><th>စဉ်</th><th>အမျိုးအမည်</th><th class="p-num">ဦးရေ</th><th class="p-num">နှုန်း</th><th class="p-num">သင့်ငွေ</th></tr></thead><tbody>'+rows+'</tbody></table><div class="p-total"><span>စုစုပေါင်းကျငွေ</span><strong>'+money(total)+' ကျပ်</strong></div><div class="p-sign">လက်မှတ် ____________________</div></section>';
+  return '<section class="pdfPage"><header class="p-header"><div class="p-shop"><div class="p-shopname">'+esc(SHOP.name)+'</div><div class="p-shopinfo">'+shopDescription+'<br>'+shopAddress+'<br>'+SHOP.phones.map(esc).join(' · ')+'</div></div><div class="p-buyer"><div>ဝယ်သူအမည်: '+esc(g.buyer_name||'')+'<br>လိပ်စာ: '+esc(g.buyer_address||'')+'</div><div>နေ့စွဲ: '+esc(date(g.created_at))+'<br>ဖုန်း: '+esc(g.buyer_phone||'')+'</div></div></header><table class="p-table"><thead><tr><th>စဉ်</th><th>အမျိုးအမည်</th><th class="p-num">ဦးရေ</th><th class="p-num">နှုန်း</th><th class="p-num">သင့်ငွေ</th></tr></thead><tbody>'+rows+'</tbody></table><div class="p-total"><span>စုစုပေါင်းကျငွေ</span><strong>'+money(total)+' ကျပ်</strong></div><div class="p-sign">လက်မှတ် ____________________</div></section>';
  }).join('');
  root.innerHTML=style+'<div id="pdfStage">'+pagesHtml+'</div>';
  root.style.cssText='display:block!important;position:fixed;left:0;top:0;width:210mm;background:#fff;z-index:99999';
@@ -66,8 +64,8 @@ async function exportGroupPdf(id){
    if(i>0)pdf.addPage('a4','portrait');
    pdf.addImage(image,'JPEG',0,0,210,297,undefined,'FAST');
   }
-  pdf.save('AMT-'+String(g.group_code||'voucher').replace(/[^a-zA-Z0-9_-]/g,'_')+'.pdf');
-  say('ဘောင်ချာ '+saved.length+' စောင်ကို PDF တစ်ဖိုင်အဖြစ် ထုတ်ပြီးပါပြီ။ Browser URL၊ ရက်စွဲ/အချိန်နှင့် Page နံပါတ် မထည့်ပါ။');
+  pdf.save('AMT-Voucher.pdf');
+  say('PDF ဖိုင်ကို ထုတ်ပြီးပါပြီ။');
  }finally{
   root.innerHTML='';
   root.removeAttribute('style');
